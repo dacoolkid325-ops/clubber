@@ -32,13 +32,11 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="bg-[#F8FAFC] text-slate-900 dark:bg-[#0B0F17] dark:text-slate-100 antialiased transition-colors duration-200">
 
-  <!-- AUTH / LOGIN GATE -->
+  <!-- AUTH GATE -->
   <div id="authGate" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-jhgs-navy via-[#132c45] to-slate-950">
     <div class="w-full max-w-sm bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/80 dark:border-slate-800 p-8 text-center">
       <div class="w-14 h-14 mx-auto mb-5 rounded-2xl bg-jhgs-navy text-jhgs-gold flex items-center justify-center shadow-lg border border-jhgs-gold/30">
@@ -67,15 +65,13 @@
     </div>
   </div>
 
-  <!-- MAIN APP SHELL -->
+  <!-- MAIN SHELL -->
   <div id="appShell" class="hidden min-h-screen flex">
 
-    <!-- MOBILE SIDEBAR BACKDROP -->
     <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-30 hidden lg:hidden"></div>
 
     <!-- SIDEBAR -->
     <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 shrink-0 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-r border-slate-200/80 dark:border-slate-800/80 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
-      <!-- Brand -->
       <div class="h-16 px-5 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl bg-jhgs-navy text-jhgs-gold flex items-center justify-center shadow-sm">
@@ -88,7 +84,6 @@
         </button>
       </div>
 
-      <!-- Navigation -->
       <div class="flex-1 overflow-y-auto px-3 py-2 space-y-6">
         <nav class="space-y-1">
           <button data-nav="timetable" onclick="setView('timetable')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors">
@@ -101,9 +96,13 @@
             <i data-lucide="bookmark-check" class="w-4 h-4"></i> My Clubs
             <span id="myClubsBadge" class="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0</span>
           </button>
+          <button id="adminNavBtn" data-nav="admin" onclick="setView('admin')" class="hidden nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors">
+            <i data-lucide="shield" class="w-4 h-4 text-jhgs-gold"></i> Admin Queue
+            <span id="pendingBadge" class="ml-auto hidden text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500 text-white">0</span>
+          </button>
         </nav>
 
-        <!-- Year Group Filter -->
+        <!-- Year Filter -->
         <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/50 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Year Filter</span>
@@ -126,10 +125,10 @@
           </select>
         </div>
 
-        <!-- Settings -->
+        <!-- Tools -->
         <div class="space-y-1">
           <button onclick="openSubmissionModal()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-            <i data-lucide="plus-circle" class="w-4 h-4 text-jhgs-gold"></i> Suggest a Club
+            <i data-lucide="plus-circle" class="w-4 h-4 text-jhgs-gold"></i> Suggest Club / Code
           </button>
           <button onclick="toggleNotifications()" id="notifBtn" class="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
             <span class="flex items-center gap-2.5"><i data-lucide="bell" class="w-4 h-4"></i> Reminders</span>
@@ -142,7 +141,7 @@
         </div>
       </div>
 
-      <!-- Pinned User Profile -->
+      <!-- Profile -->
       <div class="p-3.5 border-t border-slate-200/80 dark:border-slate-800/80">
         <div class="flex items-center gap-2.5">
           <img id="profileAvatar" src="" alt="Profile" class="w-9 h-9 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700 bg-slate-200 dark:bg-slate-700" />
@@ -157,9 +156,8 @@
       </div>
     </aside>
 
-    <!-- MAIN CONTENT -->
+    <!-- MAIN -->
     <div class="flex-1 min-w-0 flex flex-col">
-      <!-- Top Bar -->
       <header class="sticky top-0 z-20 h-16 px-4 lg:px-8 bg-[#F8FAFC]/80 dark:bg-[#0B0F17]/80 backdrop-blur-xl border-b border-slate-200/70 dark:border-slate-800/70 flex items-center gap-3">
         <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-xl hover:bg-slate-200/60 dark:hover:bg-slate-800">
           <i data-lucide="menu" class="w-5 h-5"></i>
@@ -167,7 +165,7 @@
 
         <div class="flex-1 max-w-sm relative">
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-          <input id="searchInput" oninput="renderApp()" type="text" placeholder="Search clubs or rooms..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-jhgs-navy/15 dark:focus:ring-jhgs-gold/30" />
+          <input id="searchInput" oninput="renderApp()" type="text" placeholder="Search clubs, rooms, or codes..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-jhgs-navy/15 dark:focus:ring-jhgs-gold/30" />
         </div>
 
         <select id="categoryFilter" onchange="renderApp()" class="hidden sm:block text-xs font-medium rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2">
@@ -180,16 +178,14 @@
         </select>
       </header>
 
-      <!-- Break / Holiday & Live Notices -->
       <div id="breakBanner" class="px-4 lg:px-8 pt-5 hidden"></div>
       <div id="noticesContainer" class="px-4 lg:px-8 pt-3 space-y-2 hidden"></div>
 
-      <!-- Content Area -->
       <main id="mainContent" class="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto"></main>
     </div>
   </div>
 
-  <!-- CLUB DETAIL MODAL -->
+  <!-- CLUB MODAL -->
   <div id="clubModal" onclick="if(event.target===this) closeClubModal()" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
     <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[88vh] flex flex-col">
       <div class="p-6 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-4">
@@ -224,11 +220,11 @@
     </div>
   </div>
 
-  <!-- SUGGEST CLUB MODAL -->
+  <!-- SUGGEST CLUB / CLASS CODE MODAL -->
   <div id="submissionModal" onclick="if(event.target===this) closeSubmissionModal()" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
     <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-bold text-jhgs-navy dark:text-white">Suggest a Club or Change</h2>
+        <h2 class="text-lg font-bold text-jhgs-navy dark:text-white">Suggest Club or Class Code</h2>
         <button onclick="closeSubmissionModal()" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
@@ -236,7 +232,8 @@
       <form id="submissionForm" onsubmit="submitFeedback(event)" class="space-y-3 text-sm">
         <div>
           <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Type</label>
-          <select id="subType" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">
+          <select id="subType" onchange="updateSubmissionFields()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">
+            <option value="class_code">Suggest a Class Code</option>
             <option value="new_club">Suggest a New Club</option>
             <option value="room_change">Report a Room / Time Change</option>
             <option value="cancellation">Report a Cancellation</option>
@@ -244,7 +241,11 @@
         </div>
         <div>
           <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Club Name</label>
-          <input id="subClubName" required placeholder="e.g. Robotics Society" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
+          <input id="subClubName" required placeholder="e.g. Computer Science Society" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
+        </div>
+        <div id="subCodeWrap">
+          <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Class Code</label>
+          <input id="subClassCode" placeholder="e.g. 7X/CS1 or 10X/SD1" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
@@ -259,8 +260,8 @@
           </div>
         </div>
         <div>
-          <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Details</label>
-          <textarea id="subDetails" required rows="3" placeholder="Tell us the time, year groups, or what changed..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"></textarea>
+          <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Notes</label>
+          <textarea id="subDetails" required rows="3" placeholder="Any extra details..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"></textarea>
         </div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-jhgs-navy hover:bg-jhgs-navyLight text-white font-semibold transition-colors">
           Submit
@@ -273,18 +274,12 @@
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-2xl bg-jhgs-navy text-white text-xs font-semibold shadow-xl border border-jhgs-gold/30 flex items-center gap-2"></div>
 
   <script>
-    // =========================================================================
-    // 1. SUPABASE CONFIGURATION
-    // =========================================================================
     const SUPABASE_URL = 'https://xdxltoxzlnmwvweaeett.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_zizrNBoxLd6cM9F5TOHUiw_SygU8ySs';
     const ALLOWED_DOMAIN = '@jhgs.bucks.sch.uk';
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    // =========================================================================
-    // 2. JHGS SCHOOL HOLIDAYS & BREAKS (Update dates each year as needed)
-    // =========================================================================
     const SCHOOL_BREAKS = [
       { name: 'Christmas Break', start: '2026-12-17', end: '2027-01-04', resumes: 'Monday 5 January 2027' },
       { name: 'February Half Term', start: '2027-02-15', end: '2027-02-19', resumes: 'Monday 22 February 2027' },
@@ -297,9 +292,6 @@
       return SCHOOL_BREAKS.find(b => dateStr >= b.start && dateStr <= b.end) || null;
     }
 
-    // =========================================================================
-    // 3. STATE
-    // =========================================================================
     const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
     const SLOTS = ['Before School', 'Lunchtime', 'After School'];
     const DAY_RRULE = { Monday: 'MO', Tuesday: 'TU', Wednesday: 'WE', Thursday: 'TH', Friday: 'FR' };
@@ -310,6 +302,7 @@
       clubs: [],
       attendances: [],
       notices: [],
+      submissions: [],
       currentView: 'timetable',
       eligibleOnly: false,
       activeYearOverride: null,
@@ -320,9 +313,6 @@
       realtimeChannels: []
     };
 
-    // =========================================================================
-    // 4. UTILITIES
-    // =========================================================================
     function parseJhgsName(rawName) {
       if (!rawName) return { fullName: 'JHGS User', yearGroup: null, role: 'staff' };
       const yearMatch = rawName.match(/\s+Year\s*(7|8|9|10|11|12|13)\s*$/i);
@@ -348,7 +338,6 @@
       if (diff < 0) diff += 7;
       const d = new Date(today);
       d.setDate(today.getDate() + diff);
-      // If that day falls inside a school break, shift forward to after the break
       let iso = d.toISOString().split('T')[0];
       const brk = getActiveBreak(iso);
       if (brk) {
@@ -373,7 +362,7 @@
       const start = club.start_time.replace(':', '') + '00';
       const end = club.end_time.replace(':', '') + '00';
       const dates = `${sessionDate}T${start}/${sessionDate}T${end}`;
-      const details = `${club.description || ''}${club.staff_lead ? `\nStaff Lead: ${club.staff_lead}` : ''}\nEligibility: ${getYearLabel(club)}`;
+      const details = `${club.description || ''}${club.class_code ? `\nClass Code: ${club.class_code}` : ''}${club.staff_lead ? `\nStaff Lead: ${club.staff_lead}` : ''}\nEligibility: ${getYearLabel(club)}`;
       const location = `Room ${club.room}, John Hampden Grammar School, High Wycombe HP11 1SZ`;
       const params = new URLSearchParams({
         action: 'TEMPLATE',
@@ -410,9 +399,6 @@
       return yr >= club.min_year && yr <= club.max_year;
     }
 
-    // =========================================================================
-    // 5. THEME & SIDEBAR
-    // =========================================================================
     function initTheme() {
       const saved = localStorage.getItem('jhgs_theme') || 'light';
       document.documentElement.classList.toggle('dark', saved === 'dark');
@@ -430,9 +416,6 @@
       document.getElementById('sidebarBackdrop').classList.toggle('hidden', !open);
     }
 
-    // =========================================================================
-    // 6. AUTHENTICATION
-    // =========================================================================
     async function signInWithGoogle() {
       const errEl = document.getElementById('authError');
       errEl.classList.add('hidden');
@@ -480,6 +463,10 @@
       renderBreakBanner();
       await loadProfile();
       await Promise.all([loadClubs(), loadAttendances(), loadNotices()]);
+      if (state.profile?.is_admin) {
+        document.getElementById('adminNavBtn').classList.remove('hidden');
+        await loadSubmissions();
+      }
       setupRealtime();
       await initNotifications();
       startReminderScheduler();
@@ -495,7 +482,8 @@
         full_name: parsed.fullName,
         avatar_url: state.user.user_metadata?.avatar_url || state.user.user_metadata?.picture,
         year_group: parsed.yearGroup,
-        role: parsed.role
+        role: parsed.role,
+        is_admin: false
       };
 
       if (state.profile.year_group) {
@@ -513,9 +501,6 @@
       document.getElementById('profileYearBadge').textContent = state.profile.year_group ? `Year ${state.profile.year_group}` : 'Staff';
     }
 
-    // =========================================================================
-    // 7. DATA & REALTIME
-    // =========================================================================
     async function loadClubs() {
       const { data, error } = await sb.from('clubs').select('*').eq('is_active', true).order('start_time');
       if (!error && data) state.clubs = data;
@@ -540,6 +525,18 @@
       renderNotices();
     }
 
+    async function loadSubmissions() {
+      const { data } = await sb
+        .from('club_submissions')
+        .select('*, profiles:submitted_by(full_name, year_group)')
+        .order('created_at', { ascending: false });
+      state.submissions = data || [];
+      const pending = state.submissions.filter(s => s.status === 'pending').length;
+      const badge = document.getElementById('pendingBadge');
+      badge.textContent = pending;
+      badge.classList.toggle('hidden', pending === 0);
+    }
+
     function setupRealtime() {
       const attChannel = sb.channel('public:club_rsvps')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'club_rsvps' }, async () => {
@@ -561,9 +558,6 @@
       state.realtimeChannels.push(attChannel, noticeChannel);
     }
 
-    // =========================================================================
-    // 8. JOIN / LEAVE CLUB
-    // =========================================================================
     async function toggleJoin(clubId, event) {
       if (event) event.stopPropagation();
       const club = state.clubs.find(c => c.id === clubId);
@@ -587,9 +581,6 @@
       if (state.activeModalClubId === clubId) openClubModal(clubId);
     }
 
-    // =========================================================================
-    // 9. REAL PUSH NOTIFICATIONS + REMINDER SCHEDULER
-    // =========================================================================
     async function ensureServiceWorker() {
       if (!('serviceWorker' in navigator)) return null;
       if (state.swReg) return state.swReg;
@@ -600,8 +591,7 @@
           const data = e.data ? e.data.json() : { title: 'JHGS Clubs', body: 'Club reminder' };
           e.waitUntil(self.registration.showNotification(data.title, {
             body: data.body,
-            icon: 'https://ui-avatars.com/api/?name=JH&background=0F2439&color=C59B27',
-            badge: 'https://ui-avatars.com/api/?name=JH&background=0F2439&color=C59B27'
+            icon: 'https://ui-avatars.com/api/?name=JH&background=0F2439&color=C59B27'
           }));
         });
         self.addEventListener('notificationclick', (e) => {
@@ -670,7 +660,7 @@
     function startReminderScheduler() {
       setInterval(() => {
         if (!state.notificationsEnabled || Notification.permission !== 'granted') return;
-        if (getActiveBreak()) return; // Don't fire reminders during holidays
+        if (getActiveBreak()) return;
         const now = new Date();
         const todayName = getTodayDayName();
         if (!todayName) return;
@@ -697,9 +687,6 @@
       }, 30000);
     }
 
-    // =========================================================================
-    // 10. VIEWS & FILTERING
-    // =========================================================================
     function setView(view) {
       state.currentView = view;
       document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -733,7 +720,7 @@
 
       return state.clubs.filter(club => {
         if (cat !== 'ALL' && club.category !== cat) return false;
-        if (q && !`${club.name} ${club.room} ${club.category} ${club.description || ''} ${club.staff_lead || ''}`.toLowerCase().includes(q)) return false;
+        if (q && !`${club.name} ${club.class_code || ''} ${club.room} ${club.category} ${club.description || ''} ${club.staff_lead || ''}`.toLowerCase().includes(q)) return false;
         if (state.eligibleOnly && !isEligible(club)) return false;
         if (state.currentView === 'myclubs') {
           return state.attendances.some(r => r.club_id === club.id && r.user_id === state.user.id);
@@ -742,9 +729,6 @@
       });
     }
 
-    // =========================================================================
-    // 11. RENDERING
-    // =========================================================================
     function renderBreakBanner() {
       const brk = getActiveBreak();
       const el = document.getElementById('breakBanner');
@@ -798,8 +782,11 @@
             <span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${club.room}</span>
           </div>
 
-          <div class="text-[11px] text-slate-500 dark:text-slate-400">
-            ${club.display_time} &bull; ${getYearLabel(club)}
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+            <span>${club.display_time}</span>
+            <span>&bull;</span>
+            <span>${getYearLabel(club)}</span>
+            ${club.class_code ? `<span class="px-1.5 py-0.2 rounded bg-jhgs-navy/8 dark:bg-jhgs-gold/15 text-jhgs-navy dark:text-jhgs-goldSoft font-mono text-[10px] font-semibold">${club.class_code}</span>` : ''}
           </div>
 
           ${club.description ? `<p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${club.description}</p>` : ''}
@@ -818,11 +805,96 @@
       `;
     }
 
+    function renderAdminQueue(main) {
+      const pending = state.submissions.filter(s => s.status === 'pending');
+      main.innerHTML = `
+        <div class="mb-6">
+          <h1 class="text-2xl font-extrabold tracking-tight text-jhgs-navy dark:text-white">Admin Queue</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Approve suggested class codes/clubs or post a live notice.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-3">
+            <h2 class="text-sm font-bold text-jhgs-navy dark:text-white">Pending Submissions (${pending.length})</h2>
+            <div class="space-y-2.5 max-h-[28rem] overflow-y-auto">
+              ${pending.map(s => `
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 text-xs space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-slate-900 dark:text-white">${s.club_name}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">${s.submission_type}</span>
+                  </div>
+                  ${s.class_code ? `<div class="font-mono text-[11px] font-semibold text-jhgs-navy dark:text-jhgs-goldSoft">Code: ${s.class_code}</div>` : ''}
+                  <p class="text-slate-600 dark:text-slate-300">${s.details}</p>
+                  <p class="text-[10px] text-slate-400">${s.day_of_week || ''} ${s.room ? `&bull; ${s.room}` : ''} &bull; ${s.profiles?.full_name || 'Student'}</p>
+                  <div class="flex gap-2 pt-1">
+                    <button onclick="reviewSubmission('${s.id}', 'approved')" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-semibold">Approve</button>
+                    <button onclick="reviewSubmission('${s.id}', 'rejected')" class="px-3 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold">Dismiss</button>
+                  </div>
+                </div>
+              `).join('') || `<p class="text-xs text-slate-400 py-4">Nothing waiting in the queue.</p>`}
+            </div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
+            <h2 class="text-sm font-bold mb-3 text-jhgs-navy dark:text-white">Broadcast Live Notice</h2>
+            <form onsubmit="broadcastNotice(event)" class="space-y-3 text-sm">
+              <select id="noticeType" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">
+                <option value="room_swap">Room Swap</option>
+                <option value="cancellation">Cancellation</option>
+                <option value="info">General Notice</option>
+              </select>
+              <input id="noticeTitle" required placeholder="Headline" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
+              <textarea id="noticeMessage" required rows="2" placeholder="Message pushed to subscribers..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"></textarea>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-jhgs-navy hover:bg-jhgs-navyLight text-white font-semibold">Send Notice</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    async function broadcastNotice(e) {
+      e.preventDefault();
+      const { error } = await sb.from('live_notices').insert({
+        notice_type: document.getElementById('noticeType').value,
+        title: document.getElementById('noticeTitle').value,
+        message: document.getElementById('noticeMessage').value,
+        created_by: state.user.id
+      });
+      if (!error) {
+        showToast('Notice sent');
+        e.target.reset();
+        await loadNotices();
+      }
+    }
+
+    async function reviewSubmission(id, status) {
+      const sub = state.submissions.find(s => s.id === id);
+      if (status === 'approved' && sub?.submission_type === 'class_code' && sub.class_code) {
+        await sb.from('clubs').update({ class_code: sub.class_code }).ilike('name', sub.club_name);
+        await loadClubs();
+      }
+      await sb.from('club_submissions').update({
+        status,
+        reviewed_by: state.user.id,
+        reviewed_at: new Date().toISOString()
+      }).eq('id', id);
+      showToast(`Marked ${status}`);
+      await loadSubmissions();
+      renderApp();
+    }
+
     function renderApp() {
       const myCount = new Set(state.attendances.filter(r => r.user_id === state.user.id).map(r => r.club_id)).size;
       document.getElementById('myClubsBadge').textContent = myCount;
 
       const main = document.getElementById('mainContent');
+
+      if (state.currentView === 'admin' && state.profile?.is_admin) {
+        renderAdminQueue(main);
+        lucide.createIcons();
+        return;
+      }
+
       const clubs = getFilteredClubs();
       const activeBreak = getActiveBreak();
 
@@ -906,9 +978,6 @@
       lucide.createIcons();
     }
 
-    // =========================================================================
-    // 12. MODALS
-    // =========================================================================
     function openClubModal(clubId) {
       const club = state.clubs.find(c => c.id === clubId);
       if (!club) return;
@@ -916,12 +985,16 @@
 
       document.getElementById('modalBadges').innerHTML = `
         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-jhgs-navy text-jhgs-gold">${club.day_of_week}</span>
-        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${club.time_slot} &bull; ${club.display_time}</span>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${club.display_time}</span>
         <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Room ${club.room}</span>
         <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-jhgs-gold/15 text-jhgs-navy dark:text-jhgs-goldSoft">${getYearLabel(club)}</span>
+        ${club.class_code ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-jhgs-navy dark:text-jhgs-goldSoft">${club.class_code}</span>` : ''}
       `;
       document.getElementById('modalTitle').textContent = club.name;
-      document.getElementById('modalMeta').textContent = `${club.category}${club.staff_lead ? ` • ${club.staff_lead}` : ''}`;
+      const metaBits = [club.category];
+      if (club.staff_lead) metaBits.push(`Led by ${club.staff_lead}`);
+      if (club.start_date_info) metaBits.push(`Starts ${club.start_date_info}`);
+      document.getElementById('modalMeta').textContent = metaBits.join(' • ');
       document.getElementById('modalDescription').textContent = club.description || 'No description provided for this club.';
 
       const sessionDate = getSessionDateForDay(club.day_of_week);
@@ -971,7 +1044,14 @@
       modal.classList.remove('flex');
     }
 
+    function updateSubmissionFields() {
+      const type = document.getElementById('subType').value;
+      document.getElementById('subCodeWrap').classList.toggle('hidden', type === 'cancellation');
+      document.getElementById('subClassCode').required = (type === 'class_code');
+    }
+
     function openSubmissionModal() {
+      updateSubmissionFields();
       const modal = document.getElementById('submissionModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -989,20 +1069,19 @@
         submitted_by: state.user.id,
         submission_type: document.getElementById('subType').value,
         club_name: document.getElementById('subClubName').value,
+        class_code: document.getElementById('subClassCode').value || null,
         day_of_week: document.getElementById('subDay').value,
         room: document.getElementById('subRoom').value,
         details: document.getElementById('subDetails').value
       });
       if (!error) {
-        showToast('Thanks — submitted!');
+        showToast('Submitted!');
         e.target.reset();
         closeSubmissionModal();
+        if (state.profile?.is_admin) await loadSubmissions();
       }
     }
 
-    // =========================================================================
-    // 13. BOOTSTRAP
-    // =========================================================================
     initTheme();
     lucide.createIcons();
     setView('timetable');
