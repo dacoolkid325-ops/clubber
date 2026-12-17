@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>JHGS Clubs</title>
+  <link rel="shortcut icon"> · /favicon.ico>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -204,6 +205,9 @@
 
         <div class="flex flex-wrap gap-2">
           <button id="modalJoinBtn" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer"></button>
+          <button id="modalClassroomBtn" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold transition-colors cursor-pointer">
+            <i data-lucide="book-open" class="w-4 h-4 text-emerald-600"></i> Add to Google Classroom
+          </button>
           <a id="modalGcalLink" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold transition-colors">
             <i data-lucide="calendar-plus" class="w-4 h-4 text-jhgs-gold"></i> Google Cal
           </a>
@@ -224,7 +228,7 @@
   <div id="submissionModal" onclick="if(event.target===this) closeSubmissionModal()" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
     <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-bold text-jhgs-navy dark:text-white">Suggest Club or Class Code</h2>
+        <h2 class="text-lg font-bold text-jhgs-navy dark:text-white">Suggest Club or Classroom Code</h2>
         <button onclick="closeSubmissionModal()" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
@@ -233,7 +237,7 @@
         <div>
           <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Type</label>
           <select id="subType" onchange="updateSubmissionFields()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">
-            <option value="class_code">Suggest a Class Code</option>
+            <option value="class_code">Suggest a Google Classroom Code</option>
             <option value="new_club">Suggest a New Club</option>
             <option value="room_change">Report a Room / Time Change</option>
             <option value="cancellation">Report a Cancellation</option>
@@ -244,8 +248,8 @@
           <input id="subClubName" required placeholder="e.g. Computer Science Society" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
         </div>
         <div id="subCodeWrap">
-          <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Class Code</label>
-          <input id="subClassCode" placeholder="e.g. 7X/CS1 or 10X/SD1" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
+          <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Google Classroom Code</label>
+          <input id="subClassCode" placeholder="e.g. abc123d" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 font-mono" />
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
@@ -313,6 +317,30 @@
       realtimeChannels: []
     };
 
+    function getClassroomCode(club) {
+      return club.classroom_code || club.class_code || null;
+    }
+
+    async function addToGoogleClassroom(clubId, event) {
+      if (event) event.stopPropagation();
+      const club = state.clubs.find(c => c.id === clubId);
+      if (!club) return;
+      const code = getClassroomCode(club);
+
+      if (code) {
+        try {
+          await navigator.clipboard.writeText(code);
+          showToast(`Copied code "${code}" — opening Google Classroom`);
+        } catch {
+          showToast(`Classroom code: ${code}`);
+        }
+        window.open('https://classroom.google.com', '_blank', 'noopener');
+      } else {
+        openSubmissionModal('class_code', club.name);
+        showToast('No Classroom code saved yet — suggest one here');
+      }
+    }
+
     function parseJhgsName(rawName) {
       if (!rawName) return { fullName: 'JHGS User', yearGroup: null, role: 'staff' };
       const yearMatch = rawName.match(/\s+Year\s*(7|8|9|10|11|12|13)\s*$/i);
@@ -362,7 +390,8 @@
       const start = club.start_time.replace(':', '') + '00';
       const end = club.end_time.replace(':', '') + '00';
       const dates = `${sessionDate}T${start}/${sessionDate}T${end}`;
-      const details = `${club.description || ''}${club.class_code ? `\nClass Code: ${club.class_code}` : ''}${club.staff_lead ? `\nStaff Lead: ${club.staff_lead}` : ''}\nEligibility: ${getYearLabel(club)}`;
+      const code = getClassroomCode(club);
+      const details = `${club.description || ''}${code ? `\nGoogle Classroom Code: ${code}` : ''}${club.staff_lead ? `\nStaff Lead: ${club.staff_lead}` : ''}\nEligibility: ${getYearLabel(club)}`;
       const location = `Room ${club.room}, John Hampden Grammar School, High Wycombe HP11 1SZ`;
       const params = new URLSearchParams({
         action: 'TEMPLATE',
@@ -381,7 +410,7 @@
       toast.classList.remove('hidden');
       lucide.createIcons();
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
     }
 
     function getYearLabel(club) {
@@ -720,7 +749,8 @@
 
       return state.clubs.filter(club => {
         if (cat !== 'ALL' && club.category !== cat) return false;
-        if (q && !`${club.name} ${club.class_code || ''} ${club.room} ${club.category} ${club.description || ''} ${club.staff_lead || ''}`.toLowerCase().includes(q)) return false;
+        const code = getClassroomCode(club) || '';
+        if (q && !`${club.name} ${code} ${club.room} ${club.category} ${club.description || ''} ${club.staff_lead || ''}`.toLowerCase().includes(q)) return false;
         if (state.eligibleOnly && !isEligible(club)) return false;
         if (state.currentView === 'myclubs') {
           return state.attendances.some(r => r.club_id === club.id && r.user_id === state.user.id);
@@ -774,6 +804,7 @@
       const attendees = state.attendances.filter(r => r.club_id === club.id && r.session_date === sessionDate);
       const isGoing = attendees.some(r => r.user_id === state.user.id);
       const eligible = isEligible(club);
+      const code = getClassroomCode(club);
 
       return `
         <div onclick="openClubModal('${club.id}')" class="group p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-jhgs-gold/60 transition-all cursor-pointer flex flex-col gap-2.5 ${!eligible ? 'opacity-45' : ''}">
@@ -786,13 +817,15 @@
             <span>${club.display_time}</span>
             <span>&bull;</span>
             <span>${getYearLabel(club)}</span>
-            ${club.class_code ? `<span class="px-1.5 py-0.2 rounded bg-jhgs-navy/8 dark:bg-jhgs-gold/15 text-jhgs-navy dark:text-jhgs-goldSoft font-mono text-[10px] font-semibold">${club.class_code}</span>` : ''}
+            ${code ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-mono text-[10px] font-semibold">GC: ${code}</span>` : ''}
           </div>
 
           ${club.description ? `<p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${club.description}</p>` : ''}
 
-          <div class="flex items-center justify-between pt-2 mt-auto border-t border-slate-100 dark:border-slate-800/80">
-            <span class="text-[11px] text-slate-400">${attendees.length > 0 ? `${attendees.length} going` : 'Open'}</span>
+          <div class="flex items-center justify-between gap-2 pt-2 mt-auto border-t border-slate-100 dark:border-slate-800/80">
+            <button onclick="addToGoogleClassroom('${club.id}', event)" class="text-[11px] font-medium text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400 transition-colors cursor-pointer">
+              ${code ? 'Copy GC Code' : '+ GC Code'}
+            </button>
             <button onclick="toggleJoin('${club.id}', event)" class="px-3 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
               isGoing
                 ? 'bg-emerald-600 text-white'
@@ -810,7 +843,7 @@
       main.innerHTML = `
         <div class="mb-6">
           <h1 class="text-2xl font-extrabold tracking-tight text-jhgs-navy dark:text-white">Admin Queue</h1>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Approve suggested class codes/clubs or post a live notice.</p>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Approve suggested Google Classroom codes/clubs or post a live notice.</p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -823,7 +856,7 @@
                     <span class="font-bold text-slate-900 dark:text-white">${s.club_name}</span>
                     <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">${s.submission_type}</span>
                   </div>
-                  ${s.class_code ? `<div class="font-mono text-[11px] font-semibold text-jhgs-navy dark:text-jhgs-goldSoft">Code: ${s.class_code}</div>` : ''}
+                  ${s.class_code ? `<div class="font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Classroom Code: ${s.class_code}</div>` : ''}
                   <p class="text-slate-600 dark:text-slate-300">${s.details}</p>
                   <p class="text-[10px] text-slate-400">${s.day_of_week || ''} ${s.room ? `&bull; ${s.room}` : ''} &bull; ${s.profiles?.full_name || 'Student'}</p>
                   <div class="flex gap-2 pt-1">
@@ -870,7 +903,7 @@
     async function reviewSubmission(id, status) {
       const sub = state.submissions.find(s => s.id === id);
       if (status === 'approved' && sub?.submission_type === 'class_code' && sub.class_code) {
-        await sb.from('clubs').update({ class_code: sub.class_code }).ilike('name', sub.club_name);
+        await sb.from('clubs').update({ classroom_code: sub.class_code, class_code: sub.class_code }).ilike('name', sub.club_name);
         await loadClubs();
       }
       await sb.from('club_submissions').update({
@@ -982,13 +1015,14 @@
       const club = state.clubs.find(c => c.id === clubId);
       if (!club) return;
       state.activeModalClubId = clubId;
+      const code = getClassroomCode(club);
 
       document.getElementById('modalBadges').innerHTML = `
         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-jhgs-navy text-jhgs-gold">${club.day_of_week}</span>
         <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${club.display_time}</span>
         <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Room ${club.room}</span>
         <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-jhgs-gold/15 text-jhgs-navy dark:text-jhgs-goldSoft">${getYearLabel(club)}</span>
-        ${club.class_code ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-jhgs-navy dark:text-jhgs-goldSoft">${club.class_code}</span>` : ''}
+        ${code ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">GC: ${code}</span>` : ''}
       `;
       document.getElementById('modalTitle').textContent = club.name;
       const metaBits = [club.category];
@@ -1005,6 +1039,10 @@
         isGoing ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-jhgs-navy text-white hover:bg-jhgs-navyLight'
       }`;
       joinBtn.onclick = () => toggleJoin(clubId);
+
+      const gcBtn = document.getElementById('modalClassroomBtn');
+      gcBtn.innerHTML = `<i data-lucide="book-open" class="w-4 h-4 text-emerald-600"></i> ${code ? `Copy Code (${code}) &amp; Open Classroom` : 'Add to Google Classroom'}`;
+      gcBtn.onclick = (e) => addToGoogleClassroom(clubId, e);
 
       document.getElementById('modalGcalLink').href = buildGoogleCalUrl(club);
       renderModalAttendees(clubId);
@@ -1050,11 +1088,14 @@
       document.getElementById('subClassCode').required = (type === 'class_code');
     }
 
-    function openSubmissionModal() {
+    function openSubmissionModal(presetType = null, presetClubName = '') {
+      if (presetType) document.getElementById('subType').value = presetType;
+      if (presetClubName) document.getElementById('subClubName').value = presetClubName;
       updateSubmissionFields();
       const modal = document.getElementById('submissionModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      lucide.createIcons();
     }
 
     function closeSubmissionModal() {
@@ -1069,7 +1110,7 @@
         submitted_by: state.user.id,
         submission_type: document.getElementById('subType').value,
         club_name: document.getElementById('subClubName').value,
-        class_code: document.getElementById('subClassCode').value || null,
+        class_code: document.getElementById('subClassCode').value.trim() || null,
         day_of_week: document.getElementById('subDay').value,
         room: document.getElementById('subRoom').value,
         details: document.getElementById('subDetails').value
