@@ -49,8 +49,9 @@
   <!-- AUTH GATE -->
   <div id="authGate" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-jhgs-navy via-[#132c45] to-slate-950">
     <div class="w-full max-w-sm bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/80 dark:border-slate-800 p-8 text-center">
-      <div class="w-14 h-14 mx-auto mb-5 rounded-2xl bg-jhgs-navy text-jhgs-gold flex items-center justify-center shadow-lg border border-jhgs-gold/30">
-        <svg class="w-8 h-8"><use href="#jhgs-bird"/></svg>
+      <div class="w-14 h-14 mx-auto mb-5 rounded-2xl overflow-hidden bg-jhgs-navy text-jhgs-gold flex items-center justify-center shadow-lg border border-jhgs-gold/30">
+        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSjp7PyeEh2xChjlYomNyjMl0sIoA6L6phTF6RBSof4hquVjTPRCcw5Xnw&s=10" alt="JHGS" referrerpolicy="no-referrer" class="w-full h-full object-contain bg-white p-1" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+        <svg class="w-8 h-8" style="display:none"><use href="#jhgs-bird"/></svg>
       </div>
       <h1 class="text-2xl font-extrabold tracking-tight text-jhgs-navy dark:text-white">JHGS Clubs</h1>
       <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
@@ -84,8 +85,9 @@
     <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 shrink-0 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-r border-slate-200/80 dark:border-slate-800/80 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
       <div class="h-16 px-5 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-xl bg-jhgs-navy text-jhgs-gold flex items-center justify-center shadow-sm">
-            <svg class="w-5 h-5"><use href="#jhgs-bird"/></svg>
+          <div class="w-8 h-8 rounded-xl overflow-hidden bg-jhgs-navy text-jhgs-gold flex items-center justify-center shadow-sm">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSjp7PyeEh2xChjlYomNyjMl0sIoA6L6phTF6RBSof4hquVjTPRCcw5Xnw&s=10" alt="JHGS" referrerpolicy="no-referrer" class="w-full h-full object-contain bg-white p-1" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+        <svg class="w-5 h-5" style="display:none"><use href="#jhgs-bird"/></svg>
           </div>
           <span class="text-sm font-bold text-jhgs-navy dark:text-white tracking-tight">JHGS Clubs</span>
         </div>
@@ -333,6 +335,13 @@
       return club.classroom_code || club.class_code || null;
     }
 
+    // Opens Classroom's "join class" flow with the code pre-filled, signed in as the school account
+    function classroomJoinUrl(code) {
+      const params = new URLSearchParams({ cjc: String(code).replace(/\s+/g, '') });
+      if (state.user?.email) params.set('authuser', state.user.email);
+      return `https://classroom.google.com/h?${params.toString()}`;
+    }
+
     async function addToGoogleClassroom(clubId, event) {
       if (event) event.stopPropagation();
       const club = state.clubs.find(c => c.id === clubId);
@@ -340,13 +349,8 @@
       const code = getClassroomCode(club);
 
       if (code) {
-        try {
-          await navigator.clipboard.writeText(code);
-          showToast(`Copied code "${code}" — opening Google Classroom`);
-        } catch {
-          showToast(`Classroom code: ${code}`);
-        }
-        window.open('https://classroom.google.com', '_blank', 'noopener');
+        showToast(`Opening Google Classroom to join with code ${code}`);
+        window.open(classroomJoinUrl(code), '_blank', 'noopener');
       } else {
         openSubmissionModal('class_code', club.name);
         showToast('No Classroom code saved yet — suggest one here');
@@ -403,7 +407,7 @@
       const end = club.end_time.replace(':', '') + '00';
       const dates = `${sessionDate}T${start}/${sessionDate}T${end}`;
       const code = getClassroomCode(club);
-      const details = `${club.description || ''}${code ? `\nGoogle Classroom Code: ${code}` : ''}${club.staff_lead ? `\nStaff Lead: ${club.staff_lead}` : ''}\nEligibility: ${getYearLabel(club)}`;
+      const details = `${club.description || ''}${code ? `\nJoin Google Classroom: ${classroomJoinUrl(code)}` : ''}${club.staff_lead ? `\nStaff Lead: ${club.staff_lead}` : ''}\nEligibility: ${getYearLabel(club)}`;
       const location = `Room ${club.room}, John Hampden Grammar School, High Wycombe HP11 1SZ`;
       const params = new URLSearchParams({
         action: 'TEMPLATE',
@@ -545,27 +549,9 @@
     async function loadClubs() {
       const { data, error } = await sb.from('clubs').select('*').eq('is_active', true).order('start_time');
       if (!error && data) {
-        state.clubs = data.map(applyClubOverrides);
+        state.clubs = data;
         renderNotices();
       }
-    }
-
-    // Details that override whatever is in the database
-    const CLUB_OVERRIDES = [
-      {
-        match: /python/i,
-        staff_lead: 'Vihaan (Year 7), with a teacher supervising',
-        note: 'Student-led by Vihaan (Year 7), with a teacher supervising.'
-      }
-    ];
-
-    function applyClubOverrides(club) {
-      const o = CLUB_OVERRIDES.find(x => x.match.test(club.name));
-      if (!o) return club;
-      const description = club.description && !club.description.includes(o.note)
-        ? `${club.description}\n\n${o.note}`
-        : (club.description || o.note);
-      return { ...club, staff_lead: o.staff_lead, description };
     }
 
     async function loadAttendances() {
@@ -889,7 +875,7 @@
 
           <div class="flex items-center justify-between gap-2 pt-2 mt-auto border-t border-slate-100 dark:border-slate-800/80">
             <button onclick="addToGoogleClassroom('${club.id}', event)" class="text-[11px] font-medium text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400 transition-colors cursor-pointer">
-              ${code ? 'Copy GC Code' : '+ GC Code'}
+              ${code ? 'Join Classroom' : '+ GC Code'}
             </button>
             <button onclick="toggleJoin('${club.id}', event)" class="px-3 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
               isGoing
@@ -1124,7 +1110,7 @@
       joinBtn.onclick = () => toggleJoin(clubId);
 
       const gcBtn = document.getElementById('modalClassroomBtn');
-      gcBtn.innerHTML = `<i data-lucide="book-open" class="w-3.5 h-3.5 text-emerald-600"></i> ${code ? 'Classroom code' : 'Add Classroom code'}`;
+      gcBtn.innerHTML = `<i data-lucide="book-open" class="w-3.5 h-3.5 text-emerald-600"></i> ${code ? 'Join Classroom' : 'Add Classroom code'}`;
       gcBtn.onclick = (e) => addToGoogleClassroom(clubId, e);
 
       document.getElementById('modalGcalLink').href = buildGoogleCalUrl(club);
