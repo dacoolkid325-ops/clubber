@@ -349,10 +349,36 @@
       const code = getClassroomCode(club);
 
       if (code) {
+        const url = classroomJoinUrl(code);
+        const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
         // copy the code too, so it can be pasted into Classroom's "Join class" box if the link doesn't prompt
         try { await navigator.clipboard.writeText(code); } catch {}
-        showToast(`Code ${code} copied. If Classroom doesn't ask to join, press + then Join class and paste it`);
-        window.open(classroomJoinUrl(code), '_blank', 'noopener');
+        showToast(`Code ${code} copied. Opening Classroom in 5 seconds`);
+
+        // open a tab straight away (so it isn't popup-blocked) that explains what to do, then redirects after 5 seconds
+        const win = window.open('', '_blank');
+        if (win) {
+          win.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Opening Google Classroom</title></head>
+<body style="font-family:system-ui,sans-serif;background:#0F2439;color:#fff;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center">
+<div style="max-width:420px;padding:24px">
+<h2 style="color:#E5C66B;margin:0 0 14px">${esc(club.name)}</h2>
+<p>Your Classroom code <b style="font-family:monospace;font-size:1.3em">${esc(code)}</b> has been copied.</p>
+<p>If Classroom doesn't ask you to join, press <b>+</b>, then <b>Join class</b>, and paste the code.</p>
+<p style="opacity:.7">Opening Google Classroom in <span id="n">5</span>...</p>
+</div>
+<script>
+var n = 5;
+var t = setInterval(function () {
+  n--;
+  document.getElementById('n').textContent = n;
+  if (n <= 0) { clearInterval(t); location.href = ${JSON.stringify(url)}; }
+}, 1000);
+<\/script>
+</body></html>`);
+          win.document.close();
+        } else {
+          setTimeout(() => window.open(url, '_blank', 'noopener'), 5000);
+        }
       } else {
         openSubmissionModal('class_code', club.name);
         showToast('No Classroom code saved yet — suggest one here');
