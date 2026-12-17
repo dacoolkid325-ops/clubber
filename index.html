@@ -349,7 +349,9 @@
       const code = getClassroomCode(club);
 
       if (code) {
-        showToast(`Opening Google Classroom to join with code ${code}`);
+        // copy the code too, so it can be pasted into Classroom's "Join class" box if the link doesn't prompt
+        try { await navigator.clipboard.writeText(code); } catch {}
+        showToast(`Code ${code} copied. If Classroom doesn't ask to join, press + then Join class and paste it`);
         window.open(classroomJoinUrl(code), '_blank', 'noopener');
       } else {
         openSubmissionModal('class_code', club.name);
@@ -426,7 +428,7 @@
       toast.classList.remove('hidden');
       lucide.createIcons();
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), message.length > 60 ? 6000 : 3000);
     }
 
     function getYearLabel(club) {
