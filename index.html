@@ -971,16 +971,43 @@
 
     async function reviewSubmission(id, status) {
       const sub = state.submissions.find(s => s.id === id);
+
       if (status === 'approved' && sub?.submission_type === 'class_code' && sub.class_code) {
-        await sb.from('clubs').update({ classroom_code: sub.class_code, class_code: sub.class_code }).ilike('name', sub.club_name);
+        const wanted = sub.club_name.trim().toLowerCase();
+        const club = state.clubs.find(c => c.name.toLowerCase() === wanted)
+          || state.clubs.find(c => c.name.toLowerCase().includes(wanted) || wanted.includes(c.name.toLowerCase()));
+        if (!club) {
+          showToast(`No club called "${sub.club_name}" was found, so the code was not saved`);
+          return;
+        }
+
+        // try the classroom_code column first, then class_code
+        let saved = false, lastError = null;
+        for (const col of ['classroom_code', 'class_code']) {
+          const { data, error } = await sb.from('clubs').update({ [col]: sub.class_code }).eq('id', club.id).select('id');
+          if (error) { lastError = error; continue; }
+          if (data && data.length) { saved = true; break; }
+          lastError = { message: 'update was blocked (no permission to edit clubs)' };
+          break;
+        }
+        if (!saved) {
+          console.error('Saving classroom code failed:', lastError);
+          showToast(`Could not save code: ${lastError?.message || 'unknown error'}`);
+          return;
+        }
         await loadClubs();
       }
-      await sb.from('club_submissions').update({
+
+      const { error } = await sb.from('club_submissions').update({
         status,
         reviewed_by: state.user.id,
         reviewed_at: new Date().toISOString()
       }).eq('id', id);
-      showToast(`Marked ${status}`);
+      if (error) {
+        showToast(`Could not update submission: ${error.message}`);
+        return;
+      }
+      showToast(status === 'approved' ? 'Approved and saved' : 'Dismissed');
       await loadSubmissions();
       renderApp();
     }
