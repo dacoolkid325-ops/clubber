@@ -37,11 +37,20 @@
 </head>
 <body class="bg-[#F8FAFC] text-slate-900 dark:bg-[#0B0F17] dark:text-slate-100 antialiased transition-colors duration-200">
 
+  <!-- JHGS BIRD LOGO (swap the paths for the official crest file if you have one) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="jhgs-bird" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M18.9 7.1 22.4 8.4 19 9.6 18.3 10.3C18 13.5 16.8 16 14.4 17.9 11.2 20.3 6.6 20.6 2.4 19.2L5.6 17.4 2 15.6 6.2 15.4C8 12.2 10.600 9.700 14.200 9.300L15.200 8.100C16.100 6.700 17.900 6.300 18.900 7.100Z"/>
+      <path fill="none" stroke="#0F2439" stroke-width="1" stroke-linecap="round" d="M7.800 15.800C10.600 15.300 12.900 13.700 14.300 11.300"/>
+      <circle cx="17.100" cy="8.200" r="0.75" fill="#0F2439"/>
+    </symbol>
+  </svg>
+
   <!-- AUTH GATE -->
   <div id="authGate" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-jhgs-navy via-[#132c45] to-slate-950">
     <div class="w-full max-w-sm bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/80 dark:border-slate-800 p-8 text-center">
       <div class="w-14 h-14 mx-auto mb-5 rounded-2xl bg-jhgs-navy text-jhgs-gold flex items-center justify-center shadow-lg border border-jhgs-gold/30">
-        <i data-lucide="graduation-cap" class="w-7 h-7"></i>
+        <svg class="w-8 h-8"><use href="#jhgs-bird"/></svg>
       </div>
       <h1 class="text-2xl font-extrabold tracking-tight text-jhgs-navy dark:text-white">JHGS Clubs</h1>
       <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
@@ -50,8 +59,8 @@
 
       <div id="authError" class="hidden mt-5 p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-xs font-medium text-red-700 dark:text-red-300 text-left"></div>
 
-      <button id="googleLoginBtn" onclick="signInWithGoogle()" class="mt-7 w-full flex items-center justify-center gap-3 px-5 py-3 rounded-2xl bg-jhgs-navy hover:bg-jhgs-navyLight text-white font-semibold text-sm shadow-sm transition-all cursor-pointer">
-        <svg class="w-4 h-4 bg-white rounded-full p-0.5" viewBox="0 0 24 24">
+      <button id="googleLoginBtn" onclick="signInWithGoogle()" class="mt-7 w-full flex items-center justify-center gap-3 px-5 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-medium text-sm transition-colors cursor-pointer">
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24">
           <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
           <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
           <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
@@ -76,7 +85,7 @@
       <div class="h-16 px-5 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl bg-jhgs-navy text-jhgs-gold flex items-center justify-center shadow-sm">
-            <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+            <svg class="w-5 h-5"><use href="#jhgs-bird"/></svg>
           </div>
           <span class="text-sm font-bold text-jhgs-navy dark:text-white tracking-tight">JHGS Clubs</span>
         </div>
@@ -203,14 +212,14 @@
       <div class="p-6 overflow-y-auto space-y-5 flex-1">
         <p id="modalDescription" class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line"></p>
 
-        <div class="flex flex-wrap gap-2">
-          <button id="modalJoinBtn" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer"></button>
-          <button id="modalClassroomBtn" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold transition-colors cursor-pointer">
-            <i data-lucide="book-open" class="w-4 h-4 text-emerald-600"></i> Add to Google Classroom
-          </button>
-          <a id="modalGcalLink" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold transition-colors">
-            <i data-lucide="calendar-plus" class="w-4 h-4 text-jhgs-gold"></i> Google Cal
-          </a>
+        <div class="space-y-2">
+          <button id="modalJoinBtn" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer"></button>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="modalClassroomBtn" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300 transition-colors cursor-pointer whitespace-nowrap"></button>
+            <a id="modalGcalLink" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300 transition-colors whitespace-nowrap">
+              <i data-lucide="calendar-plus" class="w-3.5 h-3.5 text-jhgs-gold"></i> Google Calendar
+            </a>
+          </div>
         </div>
 
         <div class="pt-4 border-t border-slate-100 dark:border-slate-800">
@@ -245,29 +254,32 @@
         </div>
         <div>
           <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Club Name</label>
-          <input id="subClubName" required placeholder="e.g. Computer Science Society" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
+          <input id="subClubName" list="clubNameList" required autocomplete="off" placeholder="e.g. Python Club" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
+          <datalist id="clubNameList"></datalist>
         </div>
         <div id="subCodeWrap">
           <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Google Classroom Code</label>
           <input id="subClassCode" placeholder="e.g. abc123d" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 font-mono" />
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Day</label>
-            <select id="subDay" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">
-              <option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option>
-            </select>
+        <div id="subExtraWrap" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Day</label>
+              <select id="subDay" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">
+                <option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Room</label>
+              <input id="subRoom" placeholder="e.g. CS1" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
+            </div>
           </div>
           <div>
-            <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Room</label>
-            <input id="subRoom" placeholder="e.g. CS1" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
+            <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Notes</label>
+            <textarea id="subDetails" rows="3" placeholder="Any extra details..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"></textarea>
           </div>
         </div>
-        <div>
-          <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Notes</label>
-          <textarea id="subDetails" required rows="3" placeholder="Any extra details..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"></textarea>
-        </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-jhgs-navy hover:bg-jhgs-navyLight text-white font-semibold transition-colors">
+        <button id="subSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-jhgs-navy hover:bg-jhgs-navyLight text-white font-semibold transition-colors disabled:opacity-60">
           Submit
         </button>
       </form>
@@ -532,7 +544,28 @@
 
     async function loadClubs() {
       const { data, error } = await sb.from('clubs').select('*').eq('is_active', true).order('start_time');
-      if (!error && data) state.clubs = data;
+      if (!error && data) {
+        state.clubs = data.map(applyClubOverrides);
+        renderNotices();
+      }
+    }
+
+    // Details that override whatever is in the database
+    const CLUB_OVERRIDES = [
+      {
+        match: /python/i,
+        staff_lead: 'Vihaan (Year 7), with a teacher supervising',
+        note: 'Student-led by Vihaan (Year 7), with a teacher supervising.'
+      }
+    ];
+
+    function applyClubOverrides(club) {
+      const o = CLUB_OVERRIDES.find(x => x.match.test(club.name));
+      if (!o) return club;
+      const description = club.description && !club.description.includes(o.note)
+        ? `${club.description}\n\n${o.note}`
+        : (club.description || o.note);
+      return { ...club, staff_lead: o.staff_lead, description };
     }
 
     async function loadAttendances() {
@@ -743,14 +776,43 @@
       renderApp();
     }
 
+    // Does the query (spaces removed) spell out a run of consecutive words, each contributing a prefix?
+    // e.g. "polsoc" -> Pol(itics) Soc(iety), "cssoc" -> C(omputer) S(cience) Soc(iety)
+    function matchesAbbreviation(query, words) {
+      const consume = (qi, wi) => {
+        if (qi === query.length) return true;
+        if (wi >= words.length) return false;
+        const w = words[wi];
+        for (let len = Math.min(w.length, query.length - qi); len >= 1; len--) {
+          if (w.startsWith(query.slice(qi, qi + len)) && consume(qi + len, wi + 1)) return true;
+        }
+        return false;
+      };
+      for (let start = 0; start < words.length; start++) {
+        if (consume(0, start)) return true;
+      }
+      return false;
+    }
+
+    function clubMatchesSearch(club, q) {
+      const code = getClassroomCode(club) || '';
+      const haystack = `${club.name} ${code} ${club.room} ${club.category} ${club.description || ''} ${club.staff_lead || ''}`.toLowerCase();
+      // every typed word must appear somewhere
+      const tokens = q.split(/\s+/).filter(Boolean);
+      if (tokens.every(t => haystack.includes(t))) return true;
+      // nickname-style match against the club name, e.g. polsoc, mathsoc, csclub
+      const nameWords = club.name.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+      const compact = q.replace(/[^a-z0-9]/g, '');
+      return compact.length >= 2 && matchesAbbreviation(compact, nameWords);
+    }
+
     function getFilteredClubs() {
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
       const cat = document.getElementById('categoryFilter').value;
 
       return state.clubs.filter(club => {
         if (cat !== 'ALL' && club.category !== cat) return false;
-        const code = getClassroomCode(club) || '';
-        if (q && !`${club.name} ${code} ${club.room} ${club.category} ${club.description || ''} ${club.staff_lead || ''}`.toLowerCase().includes(q)) return false;
+        if (q && !clubMatchesSearch(club, q)) return false;
         if (state.eligibleOnly && !isEligible(club)) return false;
         if (state.currentView === 'myclubs') {
           return state.attendances.some(r => r.club_id === club.id && r.user_id === state.user.id);
@@ -770,7 +832,7 @@
       el.innerHTML = `
         <div class="max-w-7xl mx-auto px-4 py-3 rounded-2xl bg-jhgs-navy text-white flex flex-wrap items-center justify-between gap-2 shadow-sm border border-jhgs-gold/30">
           <div class="flex items-center gap-2.5 text-sm">
-            <i data-lucide="sparkles" class="w-4 h-4 text-jhgs-gold shrink-0"></i>
+            <i data-lucide="calendar-off" class="w-4 h-4 text-jhgs-gold shrink-0"></i>
             <span><strong class="text-jhgs-goldSoft">${brk.name}</strong> &mdash; No clubs running today. Regular timetable resumes <strong>${brk.resumes}</strong>.</span>
           </div>
         </div>
@@ -792,7 +854,10 @@
         return `
           <div class="max-w-7xl mx-auto px-4 py-2.5 rounded-xl border text-xs flex items-center gap-2.5 ${colors}">
             <i data-lucide="megaphone" class="w-4 h-4 shrink-0"></i>
-            <div class="flex-1"><span class="font-bold">${n.title}:</span> ${n.message}</div>
+            <div class="flex-1">
+              ${n.club_id && state.clubs.find(c => c.id === n.club_id) ? `<span class="mr-1.5 px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10 text-[10px] font-bold uppercase tracking-wide">${state.clubs.find(c => c.id === n.club_id).name}</span>` : ''}
+              <span class="font-bold">${n.title}:</span> ${n.message}
+            </div>
           </div>
         `;
       }).join('');
@@ -871,6 +936,10 @@
           <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
             <h2 class="text-sm font-bold mb-3 text-jhgs-navy dark:text-white">Broadcast Live Notice</h2>
             <form onsubmit="broadcastNotice(event)" class="space-y-3 text-sm">
+              <select id="noticeClub" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">
+                <option value="">All clubs (school-wide)</option>
+                ${[...state.clubs].sort((a, b) => a.name.localeCompare(b.name)).map(c => `<option value="${c.id}">${c.name} (${c.day_of_week.slice(0, 3)})</option>`).join('')}
+              </select>
               <select id="noticeType" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">
                 <option value="room_swap">Room Swap</option>
                 <option value="cancellation">Cancellation</option>
@@ -887,17 +956,31 @@
 
     async function broadcastNotice(e) {
       e.preventDefault();
-      const { error } = await sb.from('live_notices').insert({
+      const form = e.target;
+      const clubId = document.getElementById('noticeClub').value || null;
+      const club = clubId ? state.clubs.find(c => c.id === clubId) : null;
+      const row = {
         notice_type: document.getElementById('noticeType').value,
-        title: document.getElementById('noticeTitle').value,
-        message: document.getElementById('noticeMessage').value,
-        created_by: state.user.id
-      });
-      if (!error) {
-        showToast('Notice sent');
-        e.target.reset();
-        await loadNotices();
+        title: document.getElementById('noticeTitle').value.trim(),
+        message: document.getElementById('noticeMessage').value.trim(),
+        created_by: state.user.id,
+        club_id: clubId
+      };
+
+      let { error } = await sb.from('live_notices').insert(row);
+      if (error && /club_id/i.test(error.message)) {
+        // live_notices has no club_id column yet: fall back to naming the club in the headline
+        const { club_id, ...plain } = row;
+        if (club) plain.title = `${club.name}: ${plain.title}`;
+        ({ error } = await sb.from('live_notices').insert(plain));
       }
+      if (error) {
+        showToast(`Could not send: ${error.message}`);
+        return;
+      }
+      showToast(club ? `Notice sent to ${club.name}` : 'Notice sent');
+      form.reset();
+      await loadNotices();
     }
 
     async function reviewSubmission(id, status) {
@@ -1035,13 +1118,13 @@
       const isGoing = state.attendances.some(r => r.club_id === clubId && r.user_id === state.user.id && r.session_date === sessionDate);
       const joinBtn = document.getElementById('modalJoinBtn');
       joinBtn.textContent = isGoing ? 'Going ✓ (Click to leave)' : 'Join Club';
-      joinBtn.className = `flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
+      joinBtn.className = `w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
         isGoing ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-jhgs-navy text-white hover:bg-jhgs-navyLight'
       }`;
       joinBtn.onclick = () => toggleJoin(clubId);
 
       const gcBtn = document.getElementById('modalClassroomBtn');
-      gcBtn.innerHTML = `<i data-lucide="book-open" class="w-4 h-4 text-emerald-600"></i> ${code ? `Copy Code (${code}) &amp; Open Classroom` : 'Add to Google Classroom'}`;
+      gcBtn.innerHTML = `<i data-lucide="book-open" class="w-3.5 h-3.5 text-emerald-600"></i> ${code ? 'Classroom code' : 'Add Classroom code'}`;
       gcBtn.onclick = (e) => addToGoogleClassroom(clubId, e);
 
       document.getElementById('modalGcalLink').href = buildGoogleCalUrl(club);
@@ -1084,11 +1167,17 @@
 
     function updateSubmissionFields() {
       const type = document.getElementById('subType').value;
-      document.getElementById('subCodeWrap').classList.toggle('hidden', type === 'cancellation');
-      document.getElementById('subClassCode').required = (type === 'class_code');
+      const isCode = type === 'class_code';
+      // A code request only needs the club name and the code itself
+      document.getElementById('subCodeWrap').classList.toggle('hidden', !isCode);
+      document.getElementById('subExtraWrap').classList.toggle('hidden', isCode);
+      document.getElementById('subClassCode').required = isCode;
+      document.getElementById('subDetails').required = !isCode;
     }
 
     function openSubmissionModal(presetType = null, presetClubName = '') {
+      document.getElementById('clubNameList').innerHTML = state.clubs
+        .map(c => `<option value="${c.name.replace(/"/g, '&quot;')}"></option>`).join('');
       if (presetType) document.getElementById('subType').value = presetType;
       if (presetClubName) document.getElementById('subClubName').value = presetClubName;
       updateSubmissionFields();
@@ -1106,21 +1195,39 @@
 
     async function submitFeedback(e) {
       e.preventDefault();
-      const { error } = await sb.from('club_submissions').insert({
+      const btn = document.getElementById('subSubmitBtn');
+      const type = document.getElementById('subType').value;
+      const clubName = document.getElementById('subClubName').value.trim();
+      const isCode = type === 'class_code';
+      const known = state.clubs.find(c => c.name.toLowerCase() === clubName.toLowerCase());
+
+      const row = {
         submitted_by: state.user.id,
-        submission_type: document.getElementById('subType').value,
-        club_name: document.getElementById('subClubName').value,
-        class_code: document.getElementById('subClassCode').value.trim() || null,
-        day_of_week: document.getElementById('subDay').value,
-        room: document.getElementById('subRoom').value,
-        details: document.getElementById('subDetails').value
-      });
-      if (!error) {
-        showToast('Submitted!');
-        e.target.reset();
-        closeSubmissionModal();
-        if (state.profile?.is_admin) await loadSubmissions();
+        submission_type: type,
+        club_name: clubName,
+        class_code: isCode ? (document.getElementById('subClassCode').value.trim() || null) : null,
+        // for code requests, fill the rest from the club itself so nothing is asked of the student
+        day_of_week: isCode ? (known?.day_of_week || null) : document.getElementById('subDay').value,
+        room: isCode ? (known?.room || null) : (document.getElementById('subRoom').value.trim() || null),
+        details: isCode ? `Suggested Google Classroom code for ${clubName}` : document.getElementById('subDetails').value.trim()
+      };
+
+      btn.disabled = true;
+      btn.textContent = 'Submitting...';
+      const { error } = await sb.from('club_submissions').insert(row);
+      btn.disabled = false;
+      btn.textContent = 'Submit';
+
+      if (error) {
+        console.error('Submission failed:', error);
+        showToast(`Could not submit: ${error.message}`);
+        return;
       }
+      showToast('Submitted, thanks!');
+      e.target.reset();
+      updateSubmissionFields();
+      closeSubmissionModal();
+      if (state.profile?.is_admin) await loadSubmissions();
     }
 
     initTheme();
