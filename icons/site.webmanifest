@@ -1,0 +1,20 @@
+{
+  "name": "JHGS Clubs",
+  "short_name": "JHGS Clubs",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/icons/Icon-App-60x60@3x.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/ic_launcher-web.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
