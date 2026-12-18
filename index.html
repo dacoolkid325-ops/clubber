@@ -3,7 +3,66 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>JHGS Clubs</title>
+<title>JHGS Clubs | Club Timetable &amp; Directory – John Hampden Grammar School</title>
+<meta name="description" content="JHGS Clubs is the club directory and weekly timetable for John Hampden Grammar School students. Browse STEM, arts, sports and society clubs, check rooms and times, and join clubs.">
+<meta name="keywords" content="JHGS clubs, John Hampden Grammar School clubs, JHGS timetable, school clubs, lunchtime clubs, after school clubs, High Wycombe">
+<meta name="author" content="JHGS Clubs">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="theme-color" content="#C59B27">
+<link rel="canonical" href="https://dacoolkid325-ops.github.io/clubber/">
+
+<!-- Google Search Console: paste your verification code below, then remove the comment markers
+<meta name="google-site-verification" content="YOUR_CODE_HERE">
+-->
+
+<!-- Open Graph (link previews on WhatsApp, Discord, iMessage, Facebook) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JHGS Clubs">
+<meta property="og:title" content="JHGS Clubs | Club Timetable &amp; Directory">
+<meta property="og:description" content="Browse and join clubs at John Hampden Grammar School. Weekly timetable, rooms and times.">
+<meta property="og:url" content="https://dacoolkid325-ops.github.io/clubber/">
+<meta property="og:image" content="https://dacoolkid325-ops.github.io/clubber/icons/Icon-App-60x60@3x.png">
+<meta property="og:image:alt" content="JHGS Clubs logo">
+<meta property="og:locale" content="en_GB">
+
+<!-- Twitter / X -->
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="JHGS Clubs | Club Timetable &amp; Directory">
+<meta name="twitter:description" content="Browse and join clubs at John Hampden Grammar School.">
+<meta name="twitter:image" content="https://dacoolkid325-ops.github.io/clubber/icons/Icon-App-60x60@3x.png">
+
+<!-- Structured data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://dacoolkid325-ops.github.io/clubber/#website",
+      "url": "https://dacoolkid325-ops.github.io/clubber/",
+      "name": "JHGS Clubs",
+      "description": "Club directory and weekly timetable for John Hampden Grammar School students.",
+      "inLanguage": "en-GB",
+      "publisher": { "@id": "https://dacoolkid325-ops.github.io/clubber/#school" }
+    },
+    {
+      "@type": "WebApplication",
+      "name": "JHGS Clubs",
+      "url": "https://dacoolkid325-ops.github.io/clubber/",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Any",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "GBP" }
+    },
+    {
+      "@type": "EducationalOrganization",
+      "@id": "https://dacoolkid325-ops.github.io/clubber/#school",
+      "name": "John Hampden Grammar School",
+      "alternateName": "JHGS",
+      "address": { "@type": "PostalAddress", "addressLocality": "High Wycombe", "addressCountry": "GB" }
+    }
+  ]
+}
+</script>
 <!-- Standard Favicon -->
 <link rel="icon" type="image/x-icon" href="./favicon.ico">
 
@@ -84,7 +143,7 @@
 
   /* ---------- shell ---------- */
   .app { display: flex; min-height: 100vh; }
-  .side { width: 232px; flex: none; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--border); z-index: 40; }
+  .side { width: 232px; flex: none; position: sticky; top: 0; height: 100vh; height: 100dvh; align-self: flex-start; display: flex; flex-direction: column; background: var(--surface); overflow-y: auto; border-right: 1px solid var(--border); z-index: 40; }
   .brand { display: flex; align-items: center; gap: 11px; padding: 20px 18px 18px; }
   .brand-mark { width: 36px; height: 36px; flex: none; border: 1px solid var(--border); border-radius: 6px; background: #fff; display: grid; place-items: center; overflow: hidden; color: #0F2439; }
   .brand-mark img { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
@@ -115,6 +174,9 @@
 
   .wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: 12px 28px; background: var(--bg); border-bottom: 1px solid var(--border); min-height: 57px; }
+  .wrap > main { flex: 1; }
+  .site-foot { margin-top: 40px; padding: 16px; text-align: center; font-size: 12.5px; color: var(--muted); }
+  .site-foot a { color: inherit; text-underline-offset: 3px; }
   .menu-btn { display: none; }
   .tools { display: flex; gap: 10px; flex: 1; align-items: center; }
   .search { position: relative; flex: 1; max-width: 400px; }
@@ -276,7 +338,7 @@
     </div>
     <h1>JHGS Clubs</h1>
     <p class="sub">John Hampden Grammar School</p>
-    <div style="max-width: 420px; margin: 16px auto; text-align: center; color: #d1d5db; font-size: 0.95rem; line-height: 1.5;">
+    <div style="max-width: 420px; margin: 16px auto; text-align: center; color: var(--muted); font-size: 0.95rem; line-height: 1.5;">
   <p>
     <strong>JHGS Clubs</strong> is the extracurricular club directory and timetable for John Hampden Grammar School students.
   </p>
@@ -285,6 +347,7 @@
   </p>
 </div>
 
+    <noscript><p class="err">JHGS Clubs needs JavaScript to load the timetable. Please enable JavaScript and reload.</p></noscript>
     <div id="authError" class="err hidden"></div>
     <button id="googleLoginBtn" class="gbtn" onclick="signInWithGoogle()">
       <svg width="18" height="18" viewBox="0 0 24 24">
@@ -295,6 +358,7 @@
       </svg>
       Sign in with JHGS Google
     </button>
+    <p class="fine" style="text-align:center"><a href="privacy.html" style="color:inherit">Privacy Policy</a></p>
   </div>
 </div>
 
@@ -372,6 +436,7 @@
     </div>
 
     <main id="mainContent"></main>
+    <footer class="site-foot">JHGS Clubs &bull; <a href="privacy.html">Privacy Policy</a></footer>
   </div>
 </div>
 
@@ -1588,9 +1653,5 @@
     if (session && !state.user) handleSession(session);
   });
 </script>
-    <footer style="text-align: center; margin-top: 40px; padding: 16px; font-size: 0.85rem; color: #d1d5db;">
-    JHGS Clubs &bull; <a href="privacy.html" style="color: inherit;">Privacy Policy</a>
-  </footer>
-  
 </body>
 </html>
