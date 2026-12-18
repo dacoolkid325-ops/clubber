@@ -1,1284 +1,1562 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en" data-theme="light" data-mode="light">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>JHGS Clubs</title>
 <link rel="shortcut icon" href="./favicon.ico" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            jhgs: {
-              navy: '#0F2439',
-              navyLight: '#173452',
-              gold: '#C59B27',
-              goldSoft: '#E5C66B',
-            }
-          },
-          fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-          }
-        }
-      }
-    }
-  </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
-  </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg: #F6F3EC; --surface: #FFFFFF; --surface2: #EFEBE2; --border: #DDD7C9;
+    --text: #1B2430; --muted: #6B7280;
+    --accent: #C59B27; --accent-ink: #161B22;
+    --danger: #B3261E; --warn: #8A5A00; --ok: #2B7A4B;
+    --font-ui: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-head: 'Newsreader', Georgia, 'Times New Roman', serif;
+    --r: 6px;
+    color-scheme: light;
+  }
+  [data-theme="dark"]  { --bg: #11161D; --surface: #1A212B; --surface2: #232C38; --border: #2E3846; --text: #E8EBEF; --muted: #94A0B0; }
+  [data-theme="space"] { --bg: #000000; --surface: #0B0B0C; --surface2: #151517; --border: #242428; --text: #EDEDEF; --muted: #8C8C94; }
+  [data-theme="custom"] {
+    --surface2: color-mix(in srgb, var(--text) 7%, var(--surface));
+    --border: color-mix(in srgb, var(--text) 16%, var(--bg));
+    --muted: color-mix(in srgb, var(--text) 58%, var(--bg));
+  }
+  [data-mode="dark"] { --danger: #F1887E; --warn: #E8B95B; --ok: #62C48D; }
+
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-ui); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  h1, h2, h3, h4, p { margin: 0; }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); }
+
+  /* ---------- shared controls ---------- */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: var(--r); padding: 9px 14px; font-weight: 600; font-size: 13.5px; text-decoration: none; }
+  .btn:hover { border-color: var(--muted); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.primary:hover { filter: brightness(.94); }
+  .btn.sm { padding: 6px 11px; font-size: 12.5px; }
+  .btn.full { width: 100%; }
+  .btn img, .logo16 { width: 18px; height: 18px; object-fit: contain; flex: none; }
+  .link { background: none; border: 0; padding: 0; font-size: 12.5px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border); }
+  .link:hover { color: var(--text); text-decoration-color: currentColor; }
+  .opt { border: 1px solid var(--border); background: transparent; border-radius: 5px; padding: 7px 11px; text-align: left; font-size: 13px; color: var(--muted); }
+  .opt:hover { color: var(--text); border-color: var(--muted); }
+  .opt.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .input, .select { width: 100%; padding: 8px 10px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--r); font: inherit; }
+  .input:focus, .select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  textarea.input { resize: vertical; }
+  label.lbl { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .chip { font-size: 12px; padding: 1px 8px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); }
+  .chip.strong { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .chip.code { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--text); }
+  .icon-btn { width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: none; border-radius: 5px; color: var(--muted); font-size: 22px; line-height: 1; }
+  .icon-btn:hover { background: var(--surface2); color: var(--text); }
+
+  /* ---------- sign in ---------- */
+  .gate { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+  .gate-card { width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 34px 32px 30px; }
+  .gate-logo { width: 64px; height: 64px; border: 1px solid var(--border); border-radius: 8px; background: #fff; display: grid; place-items: center; overflow: hidden; margin-bottom: 22px; color: #0F2439; }
+  .gate-logo img { width: 100%; height: 100%; object-fit: contain; padding: 5px; }
+  .gate h1 { font-family: var(--font-head); font-size: 36px; font-weight: 500; letter-spacing: -.02em; line-height: 1.05; }
+  .gate .sub { color: var(--muted); margin-top: 6px; }
+  .gate .err { margin-top: 18px; padding: 10px 12px; border: 1px solid var(--danger); border-radius: var(--r); color: var(--danger); font-size: 12.5px; }
+  .gbtn { margin-top: 26px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 11px 16px; border-radius: var(--r); background: #fff; color: #1f1f1f; border: 1px solid #c9c9c9; font-weight: 500; }
+  .gbtn:hover { background: #f6f6f6; }
+  .gate .fine { margin-top: 14px; font-size: 12px; color: var(--muted); }
+
+  /* ---------- shell ---------- */
+  .app { display: flex; min-height: 100vh; }
+  .side { width: 232px; flex: none; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--border); z-index: 40; }
+  .brand { display: flex; align-items: center; gap: 11px; padding: 20px 18px 18px; }
+  .brand-mark { width: 36px; height: 36px; flex: none; border: 1px solid var(--border); border-radius: 6px; background: #fff; display: grid; place-items: center; overflow: hidden; color: #0F2439; }
+  .brand-mark img { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
+  .brand-name { font-family: var(--font-head); font-size: 20px; font-weight: 600; letter-spacing: -.01em; line-height: 1.05; }
+  .brand-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .side-close { margin-left: auto; display: none; }
+  .nav { padding: 2px 10px; display: flex; flex-direction: column; gap: 1px; }
+  .nav-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 8px 10px; border: 0; border-left: 3px solid transparent; background: none; border-radius: 4px; text-align: left; font-weight: 500; color: var(--muted); }
+  .nav-btn:hover { background: var(--surface2); color: var(--text); }
+  .nav-btn.active { background: var(--surface2); color: var(--text); font-weight: 600; border-left-color: var(--accent); }
+  .count { font-size: 12px; font-variant-numeric: tabular-nums; }
+  .count.alert { background: var(--accent); color: var(--accent-ink); border-radius: 9px; padding: 0 7px; font-weight: 700; }
+  .year { margin: 16px 18px 0; padding-top: 14px; border-top: 1px solid var(--border); }
+  .year-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 9px; }
+  .year-row span { font-size: 12px; color: var(--muted); }
+  .year-row strong { font-family: var(--font-head); font-size: 18px; font-weight: 600; }
+  .opts { display: flex; flex-direction: column; gap: 5px; }
+  .side-foot { margin-top: auto; padding: 14px 18px 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; }
+  .profile { display: flex; align-items: center; gap: 10px; }
+  .profile img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--surface2); flex: none; }
+  .profile .who { min-width: 0; flex: 1; }
+  .profile .nm { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .profile .yr { font-size: 11.5px; color: var(--muted); }
+  .signout { border: 0; background: none; font-size: 12px; color: var(--muted); padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
+  .signout:hover { color: var(--danger); }
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 30; display: none; }
+  .scrim.open { display: block; }
+
+  .wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: 12px 28px; background: var(--bg); border-bottom: 1px solid var(--border); min-height: 57px; }
+  .menu-btn { display: none; }
+  .tools { display: flex; gap: 10px; flex: 1; align-items: center; }
+  .search { position: relative; flex: 1; max-width: 400px; }
+  .search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--muted); pointer-events: none; }
+  .search .input { padding-left: 32px; }
+  .tools .select { width: auto; }
+  .strip { padding: 16px 28px 0; }
+  .banner, .notice { display: flex; gap: 10px; align-items: baseline; padding: 10px 14px; border: 1px solid var(--border); border-left: 3px solid var(--accent); background: var(--surface); border-radius: var(--r); font-size: 13.5px; margin-bottom: 8px; }
+  .notice { border-left-color: var(--warn); font-size: 13px; }
+  .notice.cancel { border-left-color: var(--danger); }
+  .notice .tag { flex: none; font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 3px; background: var(--surface2); }
+  main { padding: 26px 28px 70px; max-width: 1560px; width: 100%; margin: 0 auto; }
+
+  .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+  .page-head h1 { font-family: var(--font-head); font-size: 34px; font-weight: 500; letter-spacing: -.02em; line-height: 1.1; }
+  .page-head p { color: var(--muted); margin-top: 4px; }
+
+  /* ---------- timetable ---------- */
+  .tt-cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px; align-items: start; }
+  @media (max-width: 1380px) { .tt-cols { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }
+  .day-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--text); padding-bottom: 7px; margin-bottom: 14px; }
+  .day-head h2, .day-label h2 { font-family: var(--font-head); font-size: 22px; font-weight: 500; letter-spacing: -.01em; }
+  .day-head span, .day-label span { font-size: 12px; color: var(--muted); }
+  .today-tag { font-family: var(--font-ui); font-style: normal; font-size: 11px; font-weight: 600; background: var(--accent); color: var(--accent-ink); padding: 1px 7px; border-radius: 3px; margin-left: 8px; vertical-align: 3px; }
+  .slot { margin-bottom: 18px; }
+  .slot-label { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .slot-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .day-row { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 24px; padding: 20px 0; border-top: 1px solid var(--border); }
+  .day-row:first-child { border-top: 2px solid var(--text); }
+  .day-label { padding-top: 2px; }
+  .day-label span { display: block; margin-top: 2px; }
+  @media (max-width: 760px) { .day-row { grid-template-columns: 1fr; gap: 12px; } }
+  .empty { font-size: 13px; color: var(--muted); padding: 8px 0; }
+  .empty.box { border: 1px dashed var(--border); border-radius: var(--r); padding: 22px; text-align: center; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .cards.stack { grid-template-columns: 1fr; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; transition: border-color .12s; }
+  .card:hover { border-color: var(--muted); }
+  .card.going { box-shadow: inset 3px 0 0 var(--accent); }
+  .card.dim { opacity: .42; }
+  [data-density="compact"] .card { padding: 9px 11px; gap: 5px; }
+  .club-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .club-top h4 { font-size: 14.5px; font-weight: 600; line-height: 1.3; }
+  .room { flex: none; font-size: 12px; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 6px; line-height: 20px; }
+  .club-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12.5px; color: var(--muted); }
+  .club-meta .code { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--text); }
+  .club-desc { font-size: 13px; color: var(--muted); white-space: pre-line; }
+  .club-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 9px; border-top: 1px solid var(--border); }
+  .join { border: 1px solid var(--border); background: var(--surface2); border-radius: 4px; padding: 3px 13px; font-size: 12.5px; font-weight: 600; }
+  .join:hover { border-color: var(--accent); }
+  .join.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+  /* ---------- settings ---------- */
+  .avs { display: flex; flex: none; }
+  .av { position: relative; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--surface); background: var(--surface2); color: var(--muted); font-size: 10px; font-weight: 600; display: grid; place-items: center; margin-left: -7px; overflow: hidden; }
+  .av:first-child { margin-left: 0; }
+  .av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .av.more { font-size: 9.5px; }
+  .going-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .trend { border-top: 2px solid var(--text); max-width: 860px; }
+  .trend-row { display: flex; align-items: center; gap: 16px; padding: 14px 4px; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .trend-row:hover { background: var(--surface2); }
+  .rank { width: 30px; flex: none; font-family: var(--font-head); font-size: 26px; font-weight: 500; text-align: center; }
+  .trend-main { flex: 1; min-width: 0; }
+  .trend-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 7px; }
+  .trend-top h4 { font-size: 15px; font-weight: 600; }
+  .trend-top .muted { font-size: 12.5px; }
+  .bar { height: 5px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .num { width: 34px; flex: none; text-align: right; font-family: var(--font-head); font-size: 24px; font-weight: 500; }
+  .settings { max-width: 780px; }
+  .set-block { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 20px; padding: 22px 0; border-top: 1px solid var(--border); }
+  .set-block:first-of-type { border-top: 2px solid var(--text); }
+  .set-block h3 { font-size: 14px; font-weight: 600; }
+  .set-block p { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  @media (max-width: 700px) { .set-block { grid-template-columns: 1fr; gap: 12px; } }
+  .seg { display: flex; flex-wrap: wrap; gap: 7px; }
+  .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+  .theme { border: 1px solid var(--border); border-radius: var(--r); padding: 7px; background: var(--surface); text-align: left; font-size: 13px; font-weight: 500; }
+  .theme.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .theme .pv { height: 56px; border-radius: 4px; padding: 9px; display: flex; flex-direction: column; gap: 5px; margin-bottom: 7px; border: 1px solid rgba(128,128,128,.3); }
+  .theme .pv i { display: block; height: 6px; border-radius: 2px; }
+  .swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+  .sw { width: 28px; height: 28px; border-radius: 50%; padding: 0; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border); }
+  .sw.on { box-shadow: 0 0 0 2px var(--text); }
+  .pickers { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; }
+  .picker { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  input[type="color"] { width: 36px; height: 28px; padding: 0; border: 1px solid var(--border); border-radius: 4px; background: none; cursor: pointer; }
+
+  /* ---------- admin ---------- */
+  .admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  @media (max-width: 1000px) { .admin-grid { grid-template-columns: 1fr; } }
+  .panel { border: 1px solid var(--border); background: var(--surface); border-radius: var(--r); padding: 18px; }
+  .panel h2 { font-family: var(--font-head); font-size: 21px; font-weight: 500; margin-bottom: 14px; }
+  .stackv { display: flex; flex-direction: column; gap: 10px; }
+  .sub-item { padding: 12px; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg); font-size: 13px; display: flex; flex-direction: column; gap: 5px; }
+  .sub-item .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .sub-item .gc { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
+  .sub-item .acts { display: flex; gap: 8px; padding-top: 4px; }
+
+  /* ---------- modals ---------- */
+  .overlay { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.55); }
+  .overlay.open { display: flex; }
+  .dialog { width: 100%; max-width: 520px; max-height: 90vh; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 18px 50px rgba(0,0,0,.28); overflow: hidden; }
+  .dialog.narrow { max-width: 440px; padding: 22px; overflow-y: auto; }
+  .dialog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 22px 22px 16px; border-bottom: 1px solid var(--border); }
+  .dialog-head h2 { font-family: var(--font-head); font-size: 26px; font-weight: 500; letter-spacing: -.015em; line-height: 1.15; }
+  .dialog-head p { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .dialog-body { padding: 20px 22px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+  .dialog-body .desc { white-space: pre-line; line-height: 1.6; }
+  .actions { display: flex; flex-direction: column; gap: 8px; }
+  .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .action-row .btn { padding: 8px 10px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .people-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .people-head h3 { font-size: 13px; font-weight: 600; }
+  .people-head span { font-size: 12.5px; color: var(--muted); }
+  .people { max-height: 220px; overflow-y: auto; }
+  .person { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+  .person:last-child { border-bottom: 0; }
+  .person img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--surface2); }
+  .person .nm { font-size: 13px; font-weight: 500; }
+  .person .yr { font-size: 12px; color: var(--muted); }
+  .form { display: flex; flex-direction: column; gap: 14px; }
+  .form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dlg-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .dlg-title h2 { font-family: var(--font-head); font-size: 24px; font-weight: 500; }
+
+  .toast { position: fixed; right: 20px; bottom: 20px; z-index: 80; max-width: 420px; padding: 11px 16px; border-radius: var(--r); background: var(--text); color: var(--bg); font-size: 13px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,.25); display: none; }
+  .toast.show { display: block; }
+
+  /* ---------- small screens ---------- */
+  @media (max-width: 900px) {
+    .side { position: fixed; left: 0; top: 0; transform: translateX(-100%); transition: transform .18s ease; }
+    .side.open { transform: none; }
+    .side-close { display: grid; }
+    .menu-btn { display: grid; }
+    .topbar, .strip, main { padding-left: 16px; padding-right: 16px; }
+    .tools .select { display: none; }
+    .page-head h1 { font-size: 28px; }
+  }
+</style>
 </head>
-<body class="bg-[#F8FAFC] text-slate-900 dark:bg-[#0B0F17] dark:text-slate-100 antialiased transition-colors duration-200">
+<body>
 
-  <!-- JHGS BIRD LOGO (swap the paths for the official crest file if you have one) -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="jhgs-bird" viewBox="0 0 24 24">
-      <path fill="currentColor" d="M18.9 7.1 22.4 8.4 19 9.6 18.3 10.3C18 13.5 16.8 16 14.4 17.9 11.2 20.3 6.6 20.6 2.4 19.2L5.6 17.4 2 15.6 6.2 15.4C8 12.2 10.600 9.700 14.200 9.300L15.200 8.100C16.100 6.700 17.900 6.300 18.900 7.100Z"/>
-      <path fill="none" stroke="#0F2439" stroke-width="1" stroke-linecap="round" d="M7.800 15.800C10.600 15.300 12.900 13.700 14.300 11.300"/>
-      <circle cx="17.100" cy="8.200" r="0.75" fill="#0F2439"/>
-    </symbol>
-  </svg>
+<!-- JHGS bird fallback glyph, only used if the logo image can't load -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="jhgs-bird" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M18.9 7.1 22.4 8.4 19 9.6 18.3 10.3C18 13.5 16.8 16 14.4 17.9 11.2 20.3 6.6 20.6 2.4 19.2L5.6 17.4 2 15.6 6.2 15.4C8 12.2 10.6 9.7 14.2 9.3L15.2 8.100C16.100 6.700 17.900 6.300 18.900 7.100Z"/>
+  </symbol>
+</svg>
 
-  <!-- AUTH GATE -->
-  <div id="authGate" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-jhgs-navy via-[#132c45] to-slate-950">
-    <div class="w-full max-w-sm bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/80 dark:border-slate-800 p-8 text-center">
-      <div class="w-14 h-14 mx-auto mb-5 rounded-2xl overflow-hidden bg-jhgs-navy text-jhgs-gold flex items-center justify-center shadow-lg border border-jhgs-gold/30">
-        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSjp7PyeEh2xChjlYomNyjMl0sIoA6L6phTF6RBSof4hquVjTPRCcw5Xnw&s=10" alt="JHGS" referrerpolicy="no-referrer" class="w-full h-full object-contain bg-white p-1" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
-        <svg class="w-8 h-8" style="display:none"><use href="#jhgs-bird"/></svg>
-      </div>
-      <h1 class="text-2xl font-extrabold tracking-tight text-jhgs-navy dark:text-white">JHGS Clubs</h1>
-      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-        John Hampden Grammar School
-      </p>
-
-      <div id="authError" class="hidden mt-5 p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-xs font-medium text-red-700 dark:text-red-300 text-left"></div>
-
-      <button id="googleLoginBtn" onclick="signInWithGoogle()" class="mt-7 w-full flex items-center justify-center gap-3 px-5 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-medium text-sm transition-colors cursor-pointer">
-        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24">
-          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-        </svg>
-        Sign in with JHGS Google
-      </button>
-
-      <p class="mt-4 text-[11px] text-slate-400 dark:text-slate-500">
-        Requires a <span class="font-semibold text-slate-600 dark:text-slate-300">@jhgs.bucks.sch.uk</span> account.
-      </p>
+<!-- SIGN IN -->
+<div id="authGate" class="gate">
+  <div class="gate-card">
+    <div class="gate-logo">
+      <img data-logo="bird" alt="JHGS" referrerpolicy="no-referrer" />
+      <svg width="34" height="34" style="display:none"><use href="#jhgs-bird"/></svg>
     </div>
+    <h1>JHGS Clubs</h1>
+    <p class="sub">John Hampden Grammar School</p>
+    <div id="authError" class="err hidden"></div>
+    <button id="googleLoginBtn" class="gbtn" onclick="signInWithGoogle()">
+      <svg width="18" height="18" viewBox="0 0 24 24">
+        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+      </svg>
+      Sign in with JHGS Google
+    </button>
   </div>
+</div>
 
-  <!-- MAIN SHELL -->
-  <div id="appShell" class="hidden min-h-screen flex">
+<!-- APP -->
+<div id="appShell" class="app hidden">
+  <div id="scrim" class="scrim" onclick="toggleSidebar(false)"></div>
 
-    <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-30 hidden lg:hidden"></div>
-
-    <!-- SIDEBAR -->
-    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 shrink-0 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-r border-slate-200/80 dark:border-slate-800/80 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
-      <div class="h-16 px-5 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-xl overflow-hidden bg-jhgs-navy text-jhgs-gold flex items-center justify-center shadow-sm">
-            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSjp7PyeEh2xChjlYomNyjMl0sIoA6L6phTF6RBSof4hquVjTPRCcw5Xnw&s=10" alt="JHGS" referrerpolicy="no-referrer" class="w-full h-full object-contain bg-white p-1" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
-        <svg class="w-5 h-5" style="display:none"><use href="#jhgs-bird"/></svg>
-          </div>
-          <span class="text-sm font-bold text-jhgs-navy dark:text-white tracking-tight">JHGS Clubs</span>
-        </div>
-        <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
+  <aside id="sidebar" class="side">
+    <div class="brand">
+      <div class="brand-mark">
+        <img data-logo="bird" alt="JHGS" referrerpolicy="no-referrer" />
+        <svg width="24" height="24" style="display:none"><use href="#jhgs-bird"/></svg>
       </div>
+      <div>
+        <div class="brand-name">JHGS Clubs</div>
+        <div class="brand-sub">John Hampden</div>
+      </div>
+      <button class="icon-btn side-close" onclick="toggleSidebar(false)" aria-label="Close menu">&times;</button>
+    </div>
 
-      <div class="flex-1 overflow-y-auto px-3 py-2 space-y-6">
-        <nav class="space-y-1">
-          <button data-nav="timetable" onclick="setView('timetable')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors">
-            <i data-lucide="calendar-days" class="w-4 h-4"></i> Timetable
-          </button>
-          <button data-nav="today" onclick="setView('today')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors">
-            <i data-lucide="sun" class="w-4 h-4"></i> Today
-          </button>
-          <button data-nav="myclubs" onclick="setView('myclubs')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors">
-            <i data-lucide="bookmark-check" class="w-4 h-4"></i> My Clubs
-            <span id="myClubsBadge" class="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0</span>
-          </button>
-          <button id="adminNavBtn" data-nav="admin" onclick="setView('admin')" class="hidden nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors">
-            <i data-lucide="shield" class="w-4 h-4 text-jhgs-gold"></i> Admin Queue
-            <span id="pendingBadge" class="ml-auto hidden text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500 text-white">0</span>
-          </button>
-        </nav>
+    <nav class="nav">
+      <button class="nav-btn" data-nav="timetable" onclick="setView('timetable')">Timetable</button>
+      <button class="nav-btn" data-nav="today" onclick="setView('today')">Today</button>
+      <button class="nav-btn" data-nav="trending" onclick="setView('trending')">Trending</button>
+      <button class="nav-btn" data-nav="myclubs" onclick="setView('myclubs')">My clubs <span id="myClubsBadge" class="count">0</span></button>
+      <button class="nav-btn" data-nav="settings" onclick="setView('settings')">Settings</button>
+      <button class="nav-btn hidden" id="adminNavBtn" data-nav="admin" onclick="setView('admin')">Admin <span id="pendingBadge" class="count alert hidden">0</span></button>
+    </nav>
 
-        <!-- Year Filter -->
-        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/50 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Year Filter</span>
-            <span id="detectedYearPill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-jhgs-navy text-jhgs-gold">All</span>
-          </div>
-          <label class="flex items-center justify-between gap-2 cursor-pointer">
-            <span class="text-xs text-slate-600 dark:text-slate-300" id="eligibleToggleLabel">Eligible only</span>
-            <input type="checkbox" id="eligibleOnlyToggle" onchange="toggleEligibleFilter(this.checked)" class="sr-only peer">
-            <div class="relative w-8 h-4.5 bg-slate-300 dark:bg-slate-600 rounded-full peer peer-checked:bg-jhgs-navy dark:peer-checked:bg-jhgs-gold transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:after:translate-x-3.5"></div>
-          </label>
-          <select id="manualYearSelect" onchange="overrideYearGroup(this.value)" class="w-full text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-slate-700 dark:text-slate-200">
-            <option value="">All Years / Staff</option>
-            <option value="7">Year 7</option>
-            <option value="8">Year 8</option>
-            <option value="9">Year 9</option>
-            <option value="10">Year 10</option>
-            <option value="11">Year 11</option>
-            <option value="12">Year 12</option>
-            <option value="13">Year 13</option>
-          </select>
-        </div>
+    <div class="year">
+      <div class="year-row"><strong id="yearLabel">Staff</strong></div>
+      <div id="yearOpts" class="opts hidden">
+        <button class="opt" data-year="all" onclick="setYearFilter('all')">Show all years</button>
+        <button class="opt" data-year="hide" onclick="setYearFilter('hide')">Hide other years</button>
+      </div>
+    </div>
 
-        <!-- Tools -->
-        <div class="space-y-1">
-          <button onclick="openSubmissionModal()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-            <i data-lucide="plus-circle" class="w-4 h-4 text-jhgs-gold"></i> Suggest Club / Code
-          </button>
-          <button onclick="toggleNotifications()" id="notifBtn" class="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-            <span class="flex items-center gap-2.5"><i data-lucide="bell" class="w-4 h-4"></i> Reminders</span>
-            <span id="notifStatus" class="text-[10px] font-semibold text-slate-400">Off</span>
-          </button>
-          <button onclick="toggleTheme()" class="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-            <span class="flex items-center gap-2.5"><i data-lucide="sun-moon" class="w-4 h-4"></i> Appearance</span>
-            <span id="themeLabel" class="text-[10px] font-semibold text-slate-400">Light</span>
-          </button>
+    <div class="side-foot">
+      <button class="link" style="text-align:left;font-size:13px" onclick="openSubmissionModal()">Suggest a club or code</button>
+      <div class="profile">
+        <img id="profileAvatar" src="" alt="" />
+        <div class="who">
+          <div id="profileName" class="nm">Loading</div>
+          <div id="profileYearBadge" class="yr"></div>
         </div>
       </div>
+      <button class="signout" style="text-align:left" onclick="signOut()">Sign out</button>
+    </div>
+  </aside>
 
-      <!-- Profile -->
-      <div class="p-3.5 border-t border-slate-200/80 dark:border-slate-800/80">
-        <div class="flex items-center gap-2.5">
-          <img id="profileAvatar" src="" alt="Profile" class="w-9 h-9 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700 bg-slate-200 dark:bg-slate-700" />
-          <div class="min-w-0 flex-1">
-            <div id="profileName" class="text-xs font-semibold truncate text-slate-900 dark:text-white">Loading...</div>
-            <div id="profileYearBadge" class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Student</div>
-          </div>
-          <button onclick="signOut()" title="Sign out" class="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors">
-            <i data-lucide="log-out" class="w-4 h-4"></i>
-          </button>
+  <div class="wrap">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" onclick="toggleSidebar(true)" aria-label="Open menu">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 5h14M3 10h14M3 15h14"/></svg>
+      </button>
+      <div id="tools" class="tools">
+        <div class="search">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"/><path d="m13.5 13.5 3.5 3.5"/></svg>
+          <input id="searchInput" class="input" oninput="renderApp()" type="text" placeholder="Search clubs, rooms or codes" />
         </div>
-      </div>
-    </aside>
-
-    <!-- MAIN -->
-    <div class="flex-1 min-w-0 flex flex-col">
-      <header class="sticky top-0 z-20 h-16 px-4 lg:px-8 bg-[#F8FAFC]/80 dark:bg-[#0B0F17]/80 backdrop-blur-xl border-b border-slate-200/70 dark:border-slate-800/70 flex items-center gap-3">
-        <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-xl hover:bg-slate-200/60 dark:hover:bg-slate-800">
-          <i data-lucide="menu" class="w-5 h-5"></i>
-        </button>
-
-        <div class="flex-1 max-w-sm relative">
-          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-          <input id="searchInput" oninput="renderApp()" type="text" placeholder="Search clubs, rooms, or codes..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-jhgs-navy/15 dark:focus:ring-jhgs-gold/30" />
-        </div>
-
-        <select id="categoryFilter" onchange="renderApp()" class="hidden sm:block text-xs font-medium rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2">
-          <option value="ALL">All Categories</option>
+        <select id="categoryFilter" class="select" onchange="renderApp()">
+          <option value="ALL">All categories</option>
           <option value="STEM & Computing">STEM &amp; Computing</option>
           <option value="Societies & Debate">Societies &amp; Debate</option>
           <option value="Arts & Music">Arts &amp; Music</option>
           <option value="Sports & Squads">Sports &amp; Squads</option>
           <option value="Wellbeing & Games">Wellbeing &amp; Games</option>
         </select>
-      </header>
-
-      <div id="breakBanner" class="px-4 lg:px-8 pt-5 hidden"></div>
-      <div id="noticesContainer" class="px-4 lg:px-8 pt-3 space-y-2 hidden"></div>
-
-      <main id="mainContent" class="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto"></main>
-    </div>
-  </div>
-
-  <!-- CLUB MODAL -->
-  <div id="clubModal" onclick="if(event.target===this) closeClubModal()" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-    <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[88vh] flex flex-col">
-      <div class="p-6 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-4">
-        <div>
-          <div id="modalBadges" class="flex flex-wrap items-center gap-1.5 mb-2"></div>
-          <h2 id="modalTitle" class="text-xl font-bold text-jhgs-navy dark:text-white tracking-tight"></h2>
-          <p id="modalMeta" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
-        </div>
-        <button onclick="closeClubModal()" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
       </div>
+    </header>
 
-      <div class="p-6 overflow-y-auto space-y-5 flex-1">
-        <p id="modalDescription" class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line"></p>
+    <div id="strip" class="strip hidden">
+      <div id="breakBanner"></div>
+      <div id="noticesContainer"></div>
+    </div>
 
-        <div class="space-y-2">
-          <button id="modalJoinBtn" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer"></button>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="modalClassroomBtn" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300 transition-colors cursor-pointer whitespace-nowrap"></button>
-            <a id="modalGcalLink" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300 transition-colors whitespace-nowrap">
-              <i data-lucide="calendar-plus" class="w-3.5 h-3.5 text-jhgs-gold"></i> Google Calendar
-            </a>
-          </div>
+    <main id="mainContent"></main>
+  </div>
+</div>
+
+<!-- CLUB DIALOG -->
+<div id="clubModal" class="overlay" onclick="if(event.target===this) closeClubModal()">
+  <div class="dialog">
+    <div class="dialog-head">
+      <div>
+        <div id="modalBadges" class="chips"></div>
+        <h2 id="modalTitle"></h2>
+        <p id="modalMeta"></p>
+      </div>
+      <button class="icon-btn" onclick="closeClubModal()" aria-label="Close">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <p id="modalDescription" class="desc"></p>
+      <div class="actions">
+        <button id="modalJoinBtn" class="btn full"></button>
+        <div class="action-row">
+          <button id="modalClassroomBtn" class="btn"></button>
+          <a id="modalGcalLink" class="btn" target="_blank" rel="noopener"></a>
         </div>
-
-        <div class="pt-4 border-t border-slate-100 dark:border-slate-800">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">People Going</h3>
-            <span id="modalAttendeeCount" class="text-xs font-semibold text-jhgs-navy dark:text-jhgs-goldSoft">0 going</span>
-          </div>
-          <div id="modalAttendeeList" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
-        </div>
+      </div>
+      <div>
+        <div class="people-head"><h3>People going</h3><span id="modalAttendeeCount">0 going</span></div>
+        <div id="modalAttendeeList" class="people"></div>
       </div>
     </div>
   </div>
+</div>
 
-  <!-- SUGGEST CLUB / CLASS CODE MODAL -->
-  <div id="submissionModal" onclick="if(event.target===this) closeSubmissionModal()" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-bold text-jhgs-navy dark:text-white">Suggest Club or Classroom Code</h2>
-        <button onclick="closeSubmissionModal()" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
+<!-- SUGGEST DIALOG -->
+<div id="submissionModal" class="overlay" onclick="if(event.target===this) closeSubmissionModal()">
+  <div class="dialog narrow">
+    <div class="dlg-title">
+      <h2>Suggest a club or code</h2>
+      <button class="icon-btn" onclick="closeSubmissionModal()" aria-label="Close">&times;</button>
+    </div>
+    <form id="submissionForm" class="form" onsubmit="submitFeedback(event)">
+      <div>
+        <label class="lbl">Type</label>
+        <select id="subType" class="select" onchange="updateSubmissionFields()">
+          <option value="class_code">Suggest a Google Classroom code</option>
+          <option value="new_club">Suggest a new club</option>
+          <option value="room_change">Report a room or time change</option>
+          <option value="cancellation">Report a cancellation</option>
+        </select>
       </div>
-      <form id="submissionForm" onsubmit="submitFeedback(event)" class="space-y-3 text-sm">
-        <div>
-          <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Type</label>
-          <select id="subType" onchange="updateSubmissionFields()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">
-            <option value="class_code">Suggest a Google Classroom Code</option>
-            <option value="new_club">Suggest a New Club</option>
-            <option value="room_change">Report a Room / Time Change</option>
-            <option value="cancellation">Report a Cancellation</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Club Name</label>
-          <input id="subClubName" list="clubNameList" required autocomplete="off" placeholder="e.g. Python Club" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
-          <datalist id="clubNameList"></datalist>
-        </div>
-        <div id="subCodeWrap">
-          <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Google Classroom Code</label>
-          <input id="subClassCode" placeholder="e.g. abc123d" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 font-mono" />
-        </div>
-        <div id="subExtraWrap" class="space-y-3">
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Day</label>
-              <select id="subDay" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">
-                <option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Room</label>
-              <input id="subRoom" placeholder="e.g. CS1" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
-            </div>
+      <div>
+        <label class="lbl">Club name</label>
+        <input id="subClubName" class="input" list="clubNameList" required autocomplete="off" placeholder="e.g. Python Club" />
+        <datalist id="clubNameList"></datalist>
+      </div>
+      <div id="subCodeWrap">
+        <label class="lbl">Google Classroom code</label>
+        <input id="subClassCode" class="input" style="font-family:ui-monospace,Menlo,Consolas,monospace" placeholder="e.g. abc123d" />
+      </div>
+      <div id="subExtraWrap" class="form">
+        <div class="two">
+          <div>
+            <label class="lbl">Day</label>
+            <select id="subDay" class="select"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option></select>
           </div>
           <div>
-            <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Notes</label>
-            <textarea id="subDetails" rows="3" placeholder="Any extra details..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"></textarea>
+            <label class="lbl">Room</label>
+            <input id="subRoom" class="input" placeholder="e.g. CS1" />
           </div>
         </div>
-        <button id="subSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-jhgs-navy hover:bg-jhgs-navyLight text-white font-semibold transition-colors disabled:opacity-60">
-          Submit
-        </button>
-      </form>
-    </div>
+        <div>
+          <label class="lbl">Notes</label>
+          <textarea id="subDetails" class="input" rows="3" placeholder="Any extra details"></textarea>
+        </div>
+      </div>
+      <button id="subSubmitBtn" type="submit" class="btn primary full">Submit</button>
+    </form>
   </div>
-
-  <!-- TOAST -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-2xl bg-jhgs-navy text-white text-xs font-semibold shadow-xl border border-jhgs-gold/30 flex items-center gap-2"></div>
-
-  <script>
-    const SUPABASE_URL = 'https://xdxltoxzlnmwvweaeett.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_zizrNBoxLd6cM9F5TOHUiw_SygU8ySs';
-    const ALLOWED_DOMAIN = '@jhgs.bucks.sch.uk';
-
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-    const SCHOOL_BREAKS = [
-      { name: 'Christmas Break', start: '2026-12-17', end: '2027-01-04', resumes: 'Monday 5 January 2027' },
-      { name: 'February Half Term', start: '2027-02-15', end: '2027-02-19', resumes: 'Monday 22 February 2027' },
-      { name: 'Easter Break', start: '2027-03-29', end: '2027-04-09', resumes: 'Monday 12 April 2027' },
-      { name: 'May Half Term', start: '2027-05-31', end: '2027-06-04', resumes: 'Monday 7 June 2027' },
-      { name: 'Summer Holiday', start: '2027-07-22', end: '2027-09-03', resumes: 'September 2027' }
-    ];
-
-    function getActiveBreak(dateStr = new Date().toISOString().split('T')[0]) {
-      return SCHOOL_BREAKS.find(b => dateStr >= b.start && dateStr <= b.end) || null;
-    }
-
-    const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-    const SLOTS = ['Before School', 'Lunchtime', 'After School'];
-    const DAY_RRULE = { Monday: 'MO', Tuesday: 'TU', Wednesday: 'WE', Thursday: 'TH', Friday: 'FR' };
-
-    let state = {
-      user: null,
-      profile: null,
-      clubs: [],
-      attendances: [],
-      notices: [],
-      submissions: [],
-      currentView: 'timetable',
-      eligibleOnly: false,
-      activeYearOverride: null,
-      activeModalClubId: null,
-      notificationsEnabled: localStorage.getItem('jhgs_notif') === 'true',
-      notifiedKeys: new Set(),
-      swReg: null,
-      realtimeChannels: []
-    };
-
-    function getClassroomCode(club) {
-      return club.classroom_code || club.class_code || null;
-    }
-
-    // Opens Classroom's "join class" flow with the code pre-filled, signed in as the school account
-    function classroomJoinUrl(code) {
-      const params = new URLSearchParams({ cjc: String(code).replace(/\s+/g, '') });
-      if (state.user?.email) params.set('authuser', state.user.email);
-      return `https://classroom.google.com/h?${params.toString()}`;
-    }
-
-    async function addToGoogleClassroom(clubId, event) {
-      if (event) event.stopPropagation();
-      const club = state.clubs.find(c => c.id === clubId);
-      if (!club) return;
-      const code = getClassroomCode(club);
-
-      if (code) {
-        const url = classroomJoinUrl(code);
-        const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-        // copy the code too, so it can be pasted into Classroom's "Join class" box if the link doesn't prompt
-        try { await navigator.clipboard.writeText(code); } catch {}
-        showToast(`Code ${code} copied. Opening Classroom in 5 seconds`);
-
-        // open a tab straight away (so it isn't popup-blocked) that explains what to do, then redirects after 5 seconds
-        const win = window.open('', '_blank');
-        if (win) {
-          win.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Opening Google Classroom</title></head>
-<body style="font-family:system-ui,sans-serif;background:#0F2439;color:#fff;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center">
-<div style="max-width:420px;padding:24px">
-<h2 style="color:#E5C66B;margin:0 0 14px">${esc(club.name)}</h2>
-<p>Your Classroom code <b style="font-family:monospace;font-size:1.3em">${esc(code)}</b> has been copied.</p>
-<p>If Classroom doesn't ask you to join, press <b>+</b>, then <b>Join class</b>, and paste the code.</p>
-<p style="opacity:.7">Opening Google Classroom in <span id="n">5</span>...</p>
 </div>
+
+<div id="toast" class="toast"></div>
+
 <script>
-var n = 5;
-var t = setInterval(function () {
-  n--;
-  document.getElementById('n').textContent = n;
-  if (n <= 0) { clearInterval(t); location.href = ${JSON.stringify(url)}; }
-}, 1000);
-<\/script>
-</body></html>`);
-          win.document.close();
-        } else {
-          setTimeout(() => window.open(url, '_blank', 'noopener'), 5000);
-        }
-      } else {
-        openSubmissionModal('class_code', club.name);
-        showToast('No Classroom code saved yet — suggest one here');
+  const SUPABASE_URL = 'https://xdxltoxzlnmwvweaeett.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_zizrNBoxLd6cM9F5TOHUiw_SygU8ySs';
+  const ALLOWED_DOMAIN = '@jhgs.bucks.sch.uk';
+
+  const BIRD_LOGO = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSjp7PyeEh2xChjlYomNyjMl0sIoA6L6phTF6RBSof4hquVjTPRCcw5Xnw&s=10';
+  const CLASSROOM_LOGO = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQRCVjtIQDUEF5oMJaPhg6p4988VBoL4NpiNSr9L4u7cw&s';
+  const GCAL_LOGO = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Google_Calendar_icon_%282026%29.svg/960px-Google_Calendar_icon_%282026%29.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail';
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const SCHOOL_BREAKS = [
+    { name: 'Christmas Break', start: '2026-12-17', end: '2027-01-04', resumes: 'Monday 5 January 2027' },
+    { name: 'February Half Term', start: '2027-02-15', end: '2027-02-19', resumes: 'Monday 22 February 2027' },
+    { name: 'Easter Break', start: '2027-03-29', end: '2027-04-09', resumes: 'Monday 12 April 2027' },
+    { name: 'May Half Term', start: '2027-05-31', end: '2027-06-04', resumes: 'Monday 7 June 2027' },
+    { name: 'Summer Holiday', start: '2027-07-22', end: '2027-09-03', resumes: 'September 2027' }
+  ];
+
+  const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+  const SLOTS = ['Before School', 'Lunchtime', 'After School'];
+  const DAY_RRULE = { Monday: 'MO', Tuesday: 'TU', Wednesday: 'WE', Thursday: 'TH', Friday: 'FR' };
+
+  const ACCENTS = [
+    ['Gold', '#C59B27'], ['Navy', '#1F4E79'], ['Forest', '#2F7D57'], ['Teal', '#1E8A8A'],
+    ['Brick', '#B5452F'], ['Rose', '#C2476B'], ['Violet', '#6B52AE'], ['Slate', '#5B6676']
+  ];
+  const THEMES = {
+    system: { label: 'System' },
+    light: { label: 'Light', bg: '#F6F3EC', surface: '#FFFFFF', text: '#1B2430' },
+    dark:  { label: 'Dark', bg: '#11161D', surface: '#1A212B', text: '#E8EBEF' },
+    space: { label: 'Space black', bg: '#000000', surface: '#0B0B0C', text: '#EDEDEF' },
+    custom: { label: 'Custom' }
+  };
+
+  /* ---------- settings ---------- */
+  const DEFAULT_SETTINGS = {
+    theme: 'system',
+    accent: '#C59B27',
+    custom: { bg: '#14181F', surface: '#1D232C', text: '#E9E6DF' },
+    layout: 'columns',
+    dayOrder: 'mon-fri',
+    sortBy: 'time',
+    timeFormat: '24h',
+    groupBySlot: true,
+    density: 'comfortable',
+    showDescriptions: true,
+    yearFilter: 'hide'
+  };
+
+  function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+
+  function loadSettings() {
+    let saved = {};
+    try { saved = JSON.parse(lsGet('jhgs_settings') || '{}') || {}; } catch {}
+    const s = { ...DEFAULT_SETTINGS, ...saved, custom: { ...DEFAULT_SETTINGS.custom, ...(saved.custom || {}) } };
+    if (!saved.theme && lsGet('jhgs_theme') === 'dark') s.theme = 'dark';
+    return s;
+  }
+  let settings = loadSettings();
+  function saveSettings() { lsSet('jhgs_settings', JSON.stringify(settings)); }
+
+  function lum(hex) {
+    let h = String(hex).replace('#', '');
+    if (h.length === 3) h = h.split('').map(c => c + c).join('');
+    const n = parseInt(h, 16) || 0;
+    const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  const inkFor = hex => (lum(hex) > 0.3 ? '#161B22' : '#FFFFFF');
+
+  function applyAppearance() {
+    const root = document.documentElement;
+    const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const theme = settings.theme === 'system' ? (systemDark ? 'dark' : 'light') : settings.theme;
+    root.dataset.theme = theme;
+    ['--bg', '--surface', '--text'].forEach(p => root.style.removeProperty(p));
+    let dark = theme === 'dark' || theme === 'space';
+    if (settings.theme === 'custom') {
+      root.style.setProperty('--bg', settings.custom.bg);
+      root.style.setProperty('--surface', settings.custom.surface);
+      root.style.setProperty('--text', settings.custom.text);
+      dark = lum(settings.custom.bg) < 0.3;
+    }
+    root.dataset.mode = dark ? 'dark' : 'light';
+    root.style.colorScheme = dark ? 'dark' : 'light';
+    root.style.setProperty('--accent', settings.accent);
+    root.style.setProperty('--accent-ink', inkFor(settings.accent));
+    root.dataset.density = settings.density;
+  }
+
+  function setSetting(key, value) {
+    settings[key] = value;
+    saveSettings();
+    applyAppearance();
+    renderApp();
+  }
+  function setCustom(key, value) {
+    settings.custom[key] = value;
+    settings.theme = 'custom';
+    saveSettings();
+    applyAppearance();
+  }
+  function setAccentLive(value) {
+    settings.accent = value;
+    saveSettings();
+    applyAppearance();
+  }
+  function resetSettings() {
+    settings = loadDefaults();
+    saveSettings();
+    applyAppearance();
+    syncYearUI();
+    renderApp();
+    showToast('Reset');
+  }
+  function loadDefaults() { return JSON.parse(JSON.stringify(DEFAULT_SETTINGS)); }
+
+  /* ---------- state ---------- */
+  let state = {
+    user: null,
+    profile: null,
+    clubs: [],
+    attendances: [],
+    notices: [],
+    submissions: [],
+    currentView: 'timetable',
+    activeModalClubId: null,
+    notificationsEnabled: lsGet('jhgs_notif') === 'true',
+    notifiedKeys: new Set(),
+    swReg: null,
+    realtimeChannels: []
+  };
+
+  /* ---------- helpers ---------- */
+  function esc(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  const isAdmin = () => !!state.profile?.is_admin;
+
+  function logoImg(src, cls = 'logo16') {
+    return `<img class="${cls}" src="${src}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`;
+  }
+
+  function getActiveBreak(dateStr = new Date().toISOString().split('T')[0]) {
+    return SCHOOL_BREAKS.find(b => dateStr >= b.start && dateStr <= b.end) || null;
+  }
+  function getClassroomCode(club) { return club.classroom_code || club.class_code || null; }
+
+  function fmtClock(t) {
+    if (!t) return '';
+    let [h, m] = String(t).split(':').map(Number);
+    if (settings.timeFormat === '24h') return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    const ap = h >= 12 ? 'pm' : 'am';
+    h = h % 12 || 12;
+    return `${h}:${String(m).padStart(2, '0')}${ap}`;
+  }
+  function clubTime(c) {
+    if (c.start_time && c.end_time) return `${fmtClock(c.start_time)} - ${fmtClock(c.end_time)}`;
+    return c.display_time || '';
+  }
+  function getYearLabel(club) {
+    return club.min_year === club.max_year ? `Yr ${club.min_year}` : `Yr ${club.min_year}-${club.max_year}`;
+  }
+
+  function getTodayDayName() {
+    const idx = new Date().getDay();
+    return (idx >= 1 && idx <= 5) ? DAYS[idx - 1] : null;
+  }
+  function orderedDays() {
+    let d = [...DAYS];
+    if (settings.dayOrder === 'fri-mon') d.reverse();
+    else if (settings.dayOrder === 'today-first') {
+      const t = getTodayDayName();
+      if (t) { const i = d.indexOf(t); d = [...d.slice(i), ...d.slice(0, i)]; }
+    }
+    return d;
+  }
+  function sortClubs(list) {
+    const a = [...list];
+    if (settings.sortBy === 'name') a.sort((x, y) => x.name.localeCompare(y.name));
+    else a.sort((x, y) => (x.start_time || '').localeCompare(y.start_time || '') || x.name.localeCompare(y.name));
+    return a;
+  }
+
+  function getSessionDateForDay(dayName) {
+    const today = new Date();
+    const targetIdx = DAYS.indexOf(dayName) + 1;
+    const currentIdx = today.getDay();
+    let diff = targetIdx - currentIdx;
+    if (diff < 0) diff += 7;
+    const d = new Date(today);
+    d.setDate(today.getDate() + diff);
+    let iso = d.toISOString().split('T')[0];
+    const brk = getActiveBreak(iso);
+    if (brk) {
+      const end = new Date(brk.end + 'T00:00:00');
+      end.setDate(end.getDate() + 1);
+      let extra = targetIdx - end.getDay();
+      if (extra < 0) extra += 7;
+      end.setDate(end.getDate() + extra);
+      iso = end.toISOString().split('T')[0];
+    }
+    return iso;
+  }
+
+  function parseJhgsName(rawName) {
+    if (!rawName) return { fullName: 'JHGS User', yearGroup: null, role: 'staff' };
+    const re = /\s+Year\s*(7|8|9|10|11|12|13)\s*$/i;
+    const m = rawName.match(re);
+    if (m) return { fullName: rawName.replace(re, '').trim(), yearGroup: parseInt(m[1], 10), role: 'student' };
+    return { fullName: rawName.replace(/\s+Staff\s*$/i, '').trim(), yearGroup: null, role: 'staff' };
+  }
+
+  function buildGoogleCalUrl(club) {
+    const sessionDate = getSessionDateForDay(club.day_of_week).replace(/-/g, '');
+    const start = club.start_time.replace(':', '').slice(0, 4) + '00';
+    const end = club.end_time.replace(':', '').slice(0, 4) + '00';
+    const code = getClassroomCode(club);
+    const details = `${club.description || ''}${code ? `\nJoin Google Classroom: ${classroomJoinUrl(code)}` : ''}${club.staff_lead ? `\nStaff lead: ${club.staff_lead}` : ''}\nEligibility: ${getYearLabel(club)}`;
+    const params = new URLSearchParams({
+      action: 'TEMPLATE',
+      text: `${club.name} (JHGS)`,
+      dates: `${sessionDate}T${start}/${sessionDate}T${end}`,
+      details,
+      location: `Room ${club.room}, John Hampden Grammar School, High Wycombe HP11 1SZ`,
+      recur: `RRULE:FREQ=WEEKLY;BYDAY=${DAY_RRULE[club.day_of_week]}`
+    });
+    return `https://calendar.google.com/calendar/render?${params.toString()}`;
+  }
+
+  function showToast(message) {
+    const t = document.getElementById('toast');
+    t.textContent = message;
+    t.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove('show'), message.length > 60 ? 7000 : 3000);
+  }
+
+  /* ---------- classroom ---------- */
+  function classroomJoinUrl(code) {
+    const params = new URLSearchParams({ cjc: String(code).replace(/\s+/g, '') });
+    if (state.user?.email) params.set('authuser', state.user.email);
+    return `https://classroom.google.com/h?${params.toString()}`;
+  }
+
+  async function addToGoogleClassroom(clubId, event) {
+    if (event) event.stopPropagation();
+    const club = state.clubs.find(c => c.id === clubId);
+    if (!club) return;
+    const code = getClassroomCode(club);
+
+    if (!code) {
+      openSubmissionModal('class_code', club.name);
+      showToast('No code yet. Add one');
+      return;
+    }
+
+    const url = classroomJoinUrl(code);
+    try { await navigator.clipboard.writeText(code); } catch {}
+    showToast(`Code ${code} copied. Opening Classroom in 10 seconds`);
+
+    // open the tab straight away (so it is not blocked as a popup), then redirect after 10 seconds
+    const win = window.open('', '_blank');
+    if (!win) {
+      showToast(`Pop-ups are blocked. Code: ${code}`);
+      return;
+    }
+    win.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Joining ${esc(club.name)}</title>
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0F2439;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;text-align:center}
+  main{max-width:780px;padding:32px}
+  img{width:80px;height:80px;object-fit:contain;margin-bottom:14px}
+  h1{font-size:2.8rem;line-height:1.15;margin:0 0 30px;color:#E5C66B;font-weight:600}
+  .lead{font-size:1.6rem;margin:0 0 8px}
+  .code{display:inline-block;font:700 3.4rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;background:rgba(255,255,255,.1);padding:10px 28px;border-radius:12px;margin:6px 0 30px}
+  .steps{font-size:1.8rem;line-height:1.5;margin:0 0 38px}
+  .count{font-size:1.6rem;opacity:.9}
+  .count b{font-size:2.8rem;color:#E5C66B;margin:0 8px}
+</style></head><body><main>
+  <img src="${CLASSROOM_LOGO}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">
+  <h1>Joining ${esc(club.name)}</h1>
+  <p class="lead">Your Classroom code is copied</p>
+  <div class="code">${esc(code)}</div>
+  <p class="steps">When Classroom opens, press <b>+</b>, choose <b>Join class</b>, then paste the code.</p>
+  <p class="count">Opening Google Classroom in<b id="n">10</b>seconds</p>
+</main>
+<script>
+  var n = 10;
+  var t = setInterval(function () {
+    n--;
+    document.getElementById('n').textContent = n;
+    if (n <= 0) { clearInterval(t); location.href = ${JSON.stringify(url)}; }
+  }, 1000);
+<\/script></body></html>`);
+    win.document.close();
+  }
+
+  /* ---------- auth ---------- */
+  async function signInWithGoogle() {
+    const errEl = document.getElementById('authError');
+    errEl.classList.add('hidden');
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin + window.location.pathname,
+        queryParams: { hd: 'jhgs.bucks.sch.uk', prompt: 'select_account' }
       }
+    });
+    if (error) {
+      errEl.textContent = error.message;
+      errEl.classList.remove('hidden');
+    }
+  }
+
+  async function signOut() {
+    state.realtimeChannels.forEach(ch => sb.removeChannel(ch));
+    await sb.auth.signOut();
+    location.reload();
+  }
+
+  async function handleSession(session) {
+    if (!session?.user) {
+      document.getElementById('authGate').classList.remove('hidden');
+      document.getElementById('appShell').classList.add('hidden');
+      return;
     }
 
-    function parseJhgsName(rawName) {
-      if (!rawName) return { fullName: 'JHGS User', yearGroup: null, role: 'staff' };
-      const yearMatch = rawName.match(/\s+Year\s*(7|8|9|10|11|12|13)\s*$/i);
-      if (yearMatch) {
-        return {
-          fullName: rawName.replace(/\s+Year\s*(7|8|9|10|11|12|13)\s*$/i, '').trim(),
-          yearGroup: parseInt(yearMatch[1], 10),
-          role: 'student'
-        };
-      }
-      return {
-        fullName: rawName.replace(/\s+Staff\s*$/i, '').trim(),
-        yearGroup: null,
-        role: 'staff'
-      };
-    }
-
-    function getSessionDateForDay(dayName) {
-      const today = new Date();
-      const targetIdx = DAYS.indexOf(dayName) + 1;
-      const currentIdx = today.getDay();
-      let diff = targetIdx - currentIdx;
-      if (diff < 0) diff += 7;
-      const d = new Date(today);
-      d.setDate(today.getDate() + diff);
-      let iso = d.toISOString().split('T')[0];
-      const brk = getActiveBreak(iso);
-      if (brk) {
-        const end = new Date(brk.end + 'T00:00:00');
-        end.setDate(end.getDate() + 1);
-        const endIdx = end.getDay();
-        let extra = targetIdx - endIdx;
-        if (extra < 0) extra += 7;
-        end.setDate(end.getDate() + extra);
-        iso = end.toISOString().split('T')[0];
-      }
-      return iso;
-    }
-
-    function getTodayDayName() {
-      const idx = new Date().getDay();
-      return (idx >= 1 && idx <= 5) ? DAYS[idx - 1] : null;
-    }
-
-    function buildGoogleCalUrl(club) {
-      const sessionDate = getSessionDateForDay(club.day_of_week).replace(/-/g, '');
-      const start = club.start_time.replace(':', '') + '00';
-      const end = club.end_time.replace(':', '') + '00';
-      const dates = `${sessionDate}T${start}/${sessionDate}T${end}`;
-      const code = getClassroomCode(club);
-      const details = `${club.description || ''}${code ? `\nJoin Google Classroom: ${classroomJoinUrl(code)}` : ''}${club.staff_lead ? `\nStaff Lead: ${club.staff_lead}` : ''}\nEligibility: ${getYearLabel(club)}`;
-      const location = `Room ${club.room}, John Hampden Grammar School, High Wycombe HP11 1SZ`;
-      const params = new URLSearchParams({
-        action: 'TEMPLATE',
-        text: `${club.name} (JHGS)`,
-        dates,
-        details,
-        location,
-        recur: `RRULE:FREQ=WEEKLY;BYDAY=${DAY_RRULE[club.day_of_week]}`
-      });
-      return `https://calendar.google.com/calendar/render?${params.toString()}`;
-    }
-
-    function showToast(message) {
-      const toast = document.getElementById('toast');
-      toast.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-jhgs-gold"></i><span>${message}</span>`;
-      toast.classList.remove('hidden');
-      lucide.createIcons();
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), message.length > 60 ? 6000 : 3000);
-    }
-
-    function getYearLabel(club) {
-      return club.min_year === club.max_year ? `Yr ${club.min_year}` : `Yr ${club.min_year}–${club.max_year}`;
-    }
-
-    function getEffectiveYear() {
-      if (state.activeYearOverride !== null) return state.activeYearOverride;
-      return state.profile?.year_group || null;
-    }
-
-    function isEligible(club) {
-      const yr = getEffectiveYear();
-      if (!yr) return true;
-      return yr >= club.min_year && yr <= club.max_year;
-    }
-
-    function initTheme() {
-      const saved = localStorage.getItem('jhgs_theme') || 'light';
-      document.documentElement.classList.toggle('dark', saved === 'dark');
-      document.getElementById('themeLabel').textContent = saved === 'dark' ? 'Dark' : 'Light';
-    }
-
-    function toggleTheme() {
-      const isDark = document.documentElement.classList.toggle('dark');
-      localStorage.setItem('jhgs_theme', isDark ? 'dark' : 'light');
-      document.getElementById('themeLabel').textContent = isDark ? 'Dark' : 'Light';
-    }
-
-    function toggleSidebar(open) {
-      document.getElementById('sidebar').classList.toggle('-translate-x-full', !open);
-      document.getElementById('sidebarBackdrop').classList.toggle('hidden', !open);
-    }
-
-    async function signInWithGoogle() {
-      const errEl = document.getElementById('authError');
-      errEl.classList.add('hidden');
-      const { error } = await sb.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: window.location.origin + window.location.pathname,
-          queryParams: { hd: 'jhgs.bucks.sch.uk', prompt: 'select_account' }
-        }
-      });
-      if (error) {
-        errEl.textContent = error.message;
-        errEl.classList.remove('hidden');
-      }
-    }
-
-    async function signOut() {
-      state.realtimeChannels.forEach(ch => sb.removeChannel(ch));
+    const email = (session.user.email || '').toLowerCase();
+    if (!email.endsWith(ALLOWED_DOMAIN)) {
       await sb.auth.signOut();
-      location.reload();
+      const errEl = document.getElementById('authError');
+      errEl.textContent = `${email} can't sign in here. Use your school Google account.`;
+      errEl.classList.remove('hidden');
+      document.getElementById('authGate').classList.remove('hidden');
+      document.getElementById('appShell').classList.add('hidden');
+      return;
     }
 
-    async function handleSession(session) {
-      if (!session?.user) {
-        document.getElementById('authGate').classList.remove('hidden');
-        document.getElementById('appShell').classList.add('hidden');
-        return;
-      }
+    state.user = session.user;
+    document.getElementById('authGate').classList.add('hidden');
+    document.getElementById('appShell').classList.remove('hidden');
 
-      const email = (session.user.email || '').toLowerCase();
-      if (!email.endsWith(ALLOWED_DOMAIN)) {
-        await sb.auth.signOut();
-        const errEl = document.getElementById('authError');
-        errEl.textContent = `Access denied for "${email}". Please use your @jhgs.bucks.sch.uk account.`;
-        errEl.classList.remove('hidden');
-        document.getElementById('authGate').classList.remove('hidden');
-        document.getElementById('appShell').classList.add('hidden');
-        return;
-      }
+    await loadProfile();
+    await Promise.all([loadClubs(), loadAttendances(), loadNotices()]);
+    if (isAdmin()) await loadSubmissions();
+    setupRealtime();
+    await initNotifications();
+    startReminderScheduler();
+    setView(state.currentView);
+  }
 
-      state.user = session.user;
-      document.getElementById('authGate').classList.add('hidden');
-      document.getElementById('appShell').classList.remove('hidden');
+  async function loadProfile() {
+    const { data } = await sb.from('profiles').select('*').eq('id', state.user.id).single();
+    const parsed = parseJhgsName(state.user.user_metadata?.full_name || state.user.user_metadata?.name);
+    state.profile = data || {
+      id: state.user.id,
+      email: state.user.email,
+      full_name: parsed.fullName,
+      avatar_url: state.user.user_metadata?.avatar_url || state.user.user_metadata?.picture,
+      year_group: parsed.yearGroup,
+      role: parsed.role,
+      is_admin: false
+    };
+    state.profile.is_admin = state.profile.is_admin === true;
 
-      renderBreakBanner();
-      await loadProfile();
-      await Promise.all([loadClubs(), loadAttendances(), loadNotices()]);
-      if (state.profile?.is_admin) {
-        document.getElementById('adminNavBtn').classList.remove('hidden');
-        await loadSubmissions();
-      }
-      setupRealtime();
-      await initNotifications();
-      startReminderScheduler();
-      renderApp();
+    document.getElementById('profileName').textContent = state.profile.full_name;
+    document.getElementById('profileAvatar').src = state.profile.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(state.profile.full_name)}&background=0F2439&color=C59B27`;
+    document.getElementById('profileYearBadge').textContent = state.profile.year_group ? `Year ${state.profile.year_group}` : 'Staff';
+    syncYearUI();
+  }
+
+  async function loadClubs() {
+    const { data, error } = await sb.from('clubs').select('*').eq('is_active', true).order('start_time');
+    if (!error && data) state.clubs = data;
+  }
+
+  async function loadAttendances() {
+    const { data, error } = await sb
+      .from('club_rsvps')
+      .select('id, club_id, user_id, session_date, created_at, profiles(id, full_name, avatar_url, year_group, role)')
+      .gte('session_date', new Date(Date.now() - 86400000).toISOString().split('T')[0]);
+    if (!error && data) state.attendances = data;
+  }
+
+  async function loadNotices() {
+    const { data } = await sb
+      .from('live_notices')
+      .select('*')
+      .eq('is_active', true)
+      .gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: false });
+    state.notices = data || [];
+    renderStrip();
+  }
+
+  async function loadSubmissions() {
+    const { data } = await sb
+      .from('club_submissions')
+      .select('*, profiles:submitted_by(full_name, year_group)')
+      .order('created_at', { ascending: false });
+    state.submissions = data || [];
+    const pending = state.submissions.filter(s => s.status === 'pending').length;
+    const badge = document.getElementById('pendingBadge');
+    badge.textContent = pending;
+    badge.classList.toggle('hidden', pending === 0);
+  }
+
+  function setupRealtime() {
+    const attChannel = sb.channel('public:club_rsvps')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'club_rsvps' }, async () => {
+        await loadAttendances();
+        renderApp();
+        if (state.activeModalClubId) renderModalAttendees(state.activeModalClubId);
+      })
+      .subscribe();
+
+    const noticeChannel = sb.channel('public:live_notices')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'live_notices' }, async (payload) => {
+        await loadNotices();
+        if (state.notificationsEnabled) await pushNotification(payload.new.title, payload.new.message);
+      })
+      .subscribe();
+
+    state.realtimeChannels.push(attChannel, noticeChannel);
+  }
+
+  async function toggleJoin(clubId, event) {
+    if (event) event.stopPropagation();
+    const club = state.clubs.find(c => c.id === clubId);
+    if (!club) return;
+    const sessionDate = getSessionDateForDay(club.day_of_week);
+    const existing = state.attendances.find(r => r.club_id === clubId && r.user_id === state.user.id && r.session_date === sessionDate);
+
+    if (existing) {
+      await sb.from('club_rsvps').delete().eq('id', existing.id);
+      showToast(`Left ${club.name}`);
+    } else {
+      const { error } = await sb.from('club_rsvps').insert({ club_id: clubId, user_id: state.user.id, session_date: sessionDate });
+      if (!error) showToast(`Joined ${club.name}`);
     }
+    await loadAttendances();
+    renderApp();
+    if (state.activeModalClubId === clubId) openClubModal(clubId);
+  }
 
-    async function loadProfile() {
-      const { data } = await sb.from('profiles').select('*').eq('id', state.user.id).single();
-      const parsed = parseJhgsName(state.user.user_metadata?.full_name || state.user.user_metadata?.name);
-      state.profile = data || {
-        id: state.user.id,
-        email: state.user.email,
-        full_name: parsed.fullName,
-        avatar_url: state.user.user_metadata?.avatar_url || state.user.user_metadata?.picture,
-        year_group: parsed.yearGroup,
-        role: parsed.role,
-        is_admin: false
-      };
-
-      if (state.profile.year_group) {
-        state.eligibleOnly = true;
-        document.getElementById('eligibleOnlyToggle').checked = true;
-        document.getElementById('manualYearSelect').value = String(state.profile.year_group);
-        document.getElementById('eligibleToggleLabel').textContent = `Year ${state.profile.year_group} only`;
-        document.getElementById('detectedYearPill').textContent = `Yr ${state.profile.year_group}`;
-      } else {
-        document.getElementById('detectedYearPill').textContent = 'All';
-      }
-
-      document.getElementById('profileName').textContent = state.profile.full_name;
-      document.getElementById('profileAvatar').src = state.profile.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(state.profile.full_name)}&background=0F2439&color=C59B27`;
-      document.getElementById('profileYearBadge').textContent = state.profile.year_group ? `Year ${state.profile.year_group}` : 'Staff';
-    }
-
-    async function loadClubs() {
-      const { data, error } = await sb.from('clubs').select('*').eq('is_active', true).order('start_time');
-      if (!error && data) {
-        state.clubs = data;
-        renderNotices();
-      }
-    }
-
-    async function loadAttendances() {
-      const { data, error } = await sb
-        .from('club_rsvps')
-        .select('id, club_id, user_id, session_date, created_at, profiles(id, full_name, avatar_url, year_group, role)')
-        .gte('session_date', new Date(Date.now() - 86400000).toISOString().split('T')[0]);
-      if (!error && data) state.attendances = data;
-    }
-
-    async function loadNotices() {
-      const { data } = await sb
-        .from('live_notices')
-        .select('*')
-        .eq('is_active', true)
-        .gt('expires_at', new Date().toISOString())
-        .order('created_at', { ascending: false });
-      state.notices = data || [];
-      renderNotices();
-    }
-
-    async function loadSubmissions() {
-      const { data } = await sb
-        .from('club_submissions')
-        .select('*, profiles:submitted_by(full_name, year_group)')
-        .order('created_at', { ascending: false });
-      state.submissions = data || [];
-      const pending = state.submissions.filter(s => s.status === 'pending').length;
-      const badge = document.getElementById('pendingBadge');
-      badge.textContent = pending;
-      badge.classList.toggle('hidden', pending === 0);
-    }
-
-    function setupRealtime() {
-      const attChannel = sb.channel('public:club_rsvps')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'club_rsvps' }, async () => {
-          await loadAttendances();
-          renderApp();
-          if (state.activeModalClubId) renderModalAttendees(state.activeModalClubId);
-        })
-        .subscribe();
-
-      const noticeChannel = sb.channel('public:live_notices')
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'live_notices' }, async (payload) => {
-          await loadNotices();
-          if (state.notificationsEnabled) {
-            await pushNotification(payload.new.title, payload.new.message);
-          }
-        })
-        .subscribe();
-
-      state.realtimeChannels.push(attChannel, noticeChannel);
-    }
-
-    async function toggleJoin(clubId, event) {
-      if (event) event.stopPropagation();
-      const club = state.clubs.find(c => c.id === clubId);
-      if (!club) return;
-      const sessionDate = getSessionDateForDay(club.day_of_week);
-      const existing = state.attendances.find(r => r.club_id === clubId && r.user_id === state.user.id && r.session_date === sessionDate);
-
-      if (existing) {
-        await sb.from('club_rsvps').delete().eq('id', existing.id);
-        showToast(`Left ${club.name}`);
-      } else {
-        const { error } = await sb.from('club_rsvps').insert({
-          club_id: clubId,
-          user_id: state.user.id,
-          session_date: sessionDate
-        });
-        if (!error) showToast(`Joined ${club.name}`);
-      }
-      await loadAttendances();
-      renderApp();
-      if (state.activeModalClubId === clubId) openClubModal(clubId);
-    }
-
-    async function ensureServiceWorker() {
-      if (!('serviceWorker' in navigator)) return null;
-      if (state.swReg) return state.swReg;
-      const swCode = `
-        self.addEventListener('install', () => self.skipWaiting());
-        self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
-        self.addEventListener('push', (e) => {
-          const data = e.data ? e.data.json() : { title: 'JHGS Clubs', body: 'Club reminder' };
-          e.waitUntil(self.registration.showNotification(data.title, {
-            body: data.body,
-            icon: 'https://ui-avatars.com/api/?name=JH&background=0F2439&color=C59B27'
-          }));
-        });
-        self.addEventListener('notificationclick', (e) => {
-          e.notification.close();
-          e.waitUntil(clients.matchAll({ type: 'window' }).then(list => {
-            if (list.length) return list[0].focus();
-            return clients.openWindow('/');
-          }));
-        });
-      `;
-      const blob = new Blob([swCode], { type: 'application/javascript' });
-      state.swReg = await navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => null);
-      return state.swReg;
-    }
-
-    async function initNotifications() {
-      const status = document.getElementById('notifStatus');
-      if (!('Notification' in window)) {
-        status.textContent = 'N/A';
-        return;
-      }
-      if (state.notificationsEnabled && Notification.permission === 'granted') {
-        status.textContent = 'On';
-        await ensureServiceWorker();
-      } else {
-        status.textContent = 'Off';
-      }
-    }
-
-    async function pushNotification(title, body) {
-      if (!('Notification' in window) || Notification.permission !== 'granted') return;
-      const options = {
-        body,
-        icon: 'https://ui-avatars.com/api/?name=JH&background=0F2439&color=C59B27',
-        tag: `${title}-${body}`
-      };
-      const reg = await ensureServiceWorker();
-      if (reg && reg.showNotification) {
-        await reg.showNotification(title, options);
-      } else {
-        new Notification(title, options);
-      }
-    }
-
-    async function toggleNotifications() {
-      if (!('Notification' in window)) return showToast('Notifications not supported here.');
-      if (!state.notificationsEnabled) {
-        const perm = await Notification.requestPermission();
-        if (perm === 'granted') {
-          state.notificationsEnabled = true;
-          localStorage.setItem('jhgs_notif', 'true');
-          await ensureServiceWorker();
-          await pushNotification('JHGS Club Reminders On', "You'll get a push notification 10 minutes before your clubs start.");
-          showToast('Reminders enabled');
-        } else {
-          showToast('Permission blocked in browser');
-        }
-      } else {
-        state.notificationsEnabled = false;
-        localStorage.setItem('jhgs_notif', 'false');
-        showToast('Reminders paused');
-      }
-      await initNotifications();
-    }
-
-    function startReminderScheduler() {
-      setInterval(() => {
-        if (!state.notificationsEnabled || Notification.permission !== 'granted') return;
-        if (getActiveBreak()) return;
-        const now = new Date();
-        const todayName = getTodayDayName();
-        if (!todayName) return;
-        const todayIso = now.toISOString().split('T')[0];
-
-        const myClubIds = new Set(
-          state.attendances
-            .filter(r => r.user_id === state.user.id && r.session_date === todayIso)
-            .map(r => r.club_id)
-        );
-
-        state.clubs.forEach(club => {
-          if (club.day_of_week !== todayName || !myClubIds.has(club.id)) return;
-          const [h, m] = club.start_time.split(':').map(Number);
-          const start = new Date(now);
-          start.setHours(h, m, 0, 0);
-          const minsAway = Math.round((start - now) / 60000);
-          const key = `${club.id}-${todayIso}`;
-          if (minsAway <= 10 && minsAway >= 0 && !state.notifiedKeys.has(key)) {
-            state.notifiedKeys.add(key);
-            pushNotification(`${club.name} starts in ${minsAway} min`, `Head to Room ${club.room} (${club.display_time}).`);
-          }
-        });
-      }, 30000);
-    }
-
-    function setView(view) {
-      state.currentView = view;
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const active = btn.dataset.nav === view;
-        btn.className = `nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
-          active
-            ? 'bg-jhgs-navy text-white dark:bg-jhgs-gold dark:text-jhgs-navy shadow-sm'
-            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-        }`;
+  /* ---------- notifications ---------- */
+  async function ensureServiceWorker() {
+    if (!('serviceWorker' in navigator)) return null;
+    if (state.swReg) return state.swReg;
+    const swCode = `
+      self.addEventListener('install', () => self.skipWaiting());
+      self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
+      self.addEventListener('push', (e) => {
+        const data = e.data ? e.data.json() : { title: 'JHGS Clubs', body: 'Club reminder' };
+        e.waitUntil(self.registration.showNotification(data.title, {
+          body: data.body,
+          icon: 'https://ui-avatars.com/api/?name=JH&background=0F2439&color=C59B27'
+        }));
       });
-      toggleSidebar(false);
-      renderApp();
-    }
+      self.addEventListener('notificationclick', (e) => {
+        e.notification.close();
+        e.waitUntil(clients.matchAll({ type: 'window' }).then(list => {
+          if (list.length) return list[0].focus();
+          return clients.openWindow('/');
+        }));
+      });
+    `;
+    const blob = new Blob([swCode], { type: 'application/javascript' });
+    state.swReg = await navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => null);
+    return state.swReg;
+  }
 
-    function toggleEligibleFilter(val) {
-      state.eligibleOnly = val;
-      renderApp();
-    }
+  function notifStatusText() {
+    if (!('Notification' in window)) return 'Not supported here';
+    return state.notificationsEnabled && Notification.permission === 'granted' ? 'On' : 'Off';
+  }
 
-    function overrideYearGroup(val) {
-      state.activeYearOverride = val ? parseInt(val, 10) : null;
-      const yr = getEffectiveYear();
-      document.getElementById('detectedYearPill').textContent = yr ? `Yr ${yr}` : 'All';
-      document.getElementById('eligibleToggleLabel').textContent = yr ? `Year ${yr} only` : 'Eligible only';
-      renderApp();
+  async function initNotifications() {
+    if ('Notification' in window && state.notificationsEnabled && Notification.permission === 'granted') {
+      await ensureServiceWorker();
     }
+  }
 
-    // Does the query (spaces removed) spell out a run of consecutive words, each contributing a prefix?
-    // e.g. "polsoc" -> Pol(itics) Soc(iety), "cssoc" -> C(omputer) S(cience) Soc(iety)
-    function matchesAbbreviation(query, words) {
-      const consume = (qi, wi) => {
-        if (qi === query.length) return true;
-        if (wi >= words.length) return false;
-        const w = words[wi];
-        for (let len = Math.min(w.length, query.length - qi); len >= 1; len--) {
-          if (w.startsWith(query.slice(qi, qi + len)) && consume(qi + len, wi + 1)) return true;
+  async function pushNotification(title, body) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const options = { body, icon: 'https://ui-avatars.com/api/?name=JH&background=0F2439&color=C59B27', tag: `${title}-${body}` };
+    const reg = await ensureServiceWorker();
+    if (reg && reg.showNotification) await reg.showNotification(title, options);
+    else new Notification(title, options);
+  }
+
+  async function toggleNotifications() {
+    if (!('Notification' in window)) return showToast('Notifications not supported');
+    if (!state.notificationsEnabled) {
+      const perm = await Notification.requestPermission();
+      if (perm === 'granted') {
+        state.notificationsEnabled = true;
+        lsSet('jhgs_notif', 'true');
+        await ensureServiceWorker();
+        await pushNotification('Reminders on', 'You will be told 10 minutes before a club starts.');
+        showToast('Reminders on');
+      } else {
+        showToast('Notifications are blocked');
+      }
+    } else {
+      state.notificationsEnabled = false;
+      lsSet('jhgs_notif', 'false');
+      showToast('Reminders paused');
+    }
+    renderApp();
+  }
+
+  function startReminderScheduler() {
+    setInterval(() => {
+      if (!state.notificationsEnabled || !('Notification' in window) || Notification.permission !== 'granted') return;
+      if (getActiveBreak()) return;
+      const now = new Date();
+      const todayName = getTodayDayName();
+      if (!todayName) return;
+      const todayIso = now.toISOString().split('T')[0];
+
+      const myClubIds = new Set(
+        state.attendances.filter(r => r.user_id === state.user.id && r.session_date === todayIso).map(r => r.club_id)
+      );
+
+      state.clubs.forEach(club => {
+        if (club.day_of_week !== todayName || !myClubIds.has(club.id)) return;
+        const [h, m] = club.start_time.split(':').map(Number);
+        const start = new Date(now);
+        start.setHours(h, m, 0, 0);
+        const minsAway = Math.round((start - now) / 60000);
+        const key = `${club.id}-${todayIso}`;
+        if (minsAway <= 10 && minsAway >= 0 && !state.notifiedKeys.has(key)) {
+          state.notifiedKeys.add(key);
+          pushNotification(`${club.name} starts in ${minsAway} min`, `Head to Room ${club.room} (${clubTime(club)}).`);
         }
-        return false;
-      };
-      for (let start = 0; start < words.length; start++) {
-        if (consume(0, start)) return true;
+      });
+    }, 30000);
+  }
+
+  /* ---------- navigation and filters ---------- */
+  function toggleSidebar(open) {
+    document.getElementById('sidebar').classList.toggle('open', !!open);
+    document.getElementById('scrim').classList.toggle('open', !!open);
+  }
+
+  function setView(view) {
+    if (view === 'admin' && !isAdmin()) view = 'timetable';
+    state.currentView = view;
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.nav === view));
+    document.getElementById('adminNavBtn').classList.toggle('hidden', !isAdmin());
+    toggleSidebar(false);
+    renderApp();
+  }
+
+  function yearHidden() {
+    return settings.yearFilter === 'hide' && !!state.profile?.year_group;
+  }
+  function setYearFilter(v) {
+    settings.yearFilter = v;
+    saveSettings();
+    syncYearUI();
+    renderApp();
+  }
+  function syncYearUI() {
+    const yr = state.profile?.year_group;
+    document.getElementById('yearLabel').textContent = yr ? `Year ${yr}` : 'Staff';
+    document.getElementById('yearOpts').classList.toggle('hidden', !yr);
+    document.querySelectorAll('#yearOpts .opt').forEach(b => b.classList.toggle('on', b.dataset.year === settings.yearFilter));
+  }
+
+  function isEligible(club) {
+    const yr = state.profile?.year_group;
+    if (!yr) return true;
+    return yr >= club.min_year && yr <= club.max_year;
+  }
+
+  // "polsoc" -> Pol(itics) Soc(iety), "cssoc" -> C(omputer) S(cience) Soc(iety)
+  function matchesAbbreviation(query, words) {
+    const consume = (qi, wi) => {
+      if (qi === query.length) return true;
+      if (wi >= words.length) return false;
+      const w = words[wi];
+      for (let len = Math.min(w.length, query.length - qi); len >= 1; len--) {
+        if (w.startsWith(query.slice(qi, qi + len)) && consume(qi + len, wi + 1)) return true;
       }
       return false;
-    }
+    };
+    for (let start = 0; start < words.length; start++) if (consume(0, start)) return true;
+    return false;
+  }
 
-    function clubMatchesSearch(club, q) {
-      const code = getClassroomCode(club) || '';
-      const haystack = `${club.name} ${code} ${club.room} ${club.category} ${club.description || ''} ${club.staff_lead || ''}`.toLowerCase();
-      // every typed word must appear somewhere
-      const tokens = q.split(/\s+/).filter(Boolean);
-      if (tokens.every(t => haystack.includes(t))) return true;
-      // nickname-style match against the club name, e.g. polsoc, mathsoc, csclub
-      const nameWords = club.name.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-      const compact = q.replace(/[^a-z0-9]/g, '');
-      return compact.length >= 2 && matchesAbbreviation(compact, nameWords);
-    }
+  function clubMatchesSearch(club, q) {
+    const code = getClassroomCode(club) || '';
+    const haystack = `${club.name} ${code} ${club.room} ${club.category} ${club.description || ''} ${club.staff_lead || ''}`.toLowerCase();
+    const tokens = q.split(/\s+/).filter(Boolean);
+    if (tokens.every(t => haystack.includes(t))) return true;
+    const nameWords = club.name.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    const compact = q.replace(/[^a-z0-9]/g, '');
+    return compact.length >= 2 && matchesAbbreviation(compact, nameWords);
+  }
 
-    function getFilteredClubs() {
-      const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      const cat = document.getElementById('categoryFilter').value;
-
-      return state.clubs.filter(club => {
-        if (cat !== 'ALL' && club.category !== cat) return false;
-        if (q && !clubMatchesSearch(club, q)) return false;
-        if (state.eligibleOnly && !isEligible(club)) return false;
-        if (state.currentView === 'myclubs') {
-          return state.attendances.some(r => r.club_id === club.id && r.user_id === state.user.id);
-        }
-        return true;
-      });
-    }
-
-    function renderBreakBanner() {
-      const brk = getActiveBreak();
-      const el = document.getElementById('breakBanner');
-      if (!brk) {
-        el.classList.add('hidden');
-        return;
-      }
-      el.classList.remove('hidden');
-      el.innerHTML = `
-        <div class="max-w-7xl mx-auto px-4 py-3 rounded-2xl bg-jhgs-navy text-white flex flex-wrap items-center justify-between gap-2 shadow-sm border border-jhgs-gold/30">
-          <div class="flex items-center gap-2.5 text-sm">
-            <i data-lucide="calendar-off" class="w-4 h-4 text-jhgs-gold shrink-0"></i>
-            <span><strong class="text-jhgs-goldSoft">${brk.name}</strong> &mdash; No clubs running today. Regular timetable resumes <strong>${brk.resumes}</strong>.</span>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderNotices() {
-      const container = document.getElementById('noticesContainer');
-      if (!state.notices.length) {
-        container.classList.add('hidden');
-        container.innerHTML = '';
-        return;
-      }
-      container.classList.remove('hidden');
-      container.innerHTML = state.notices.map(n => {
-        const colors = n.notice_type === 'cancellation'
-          ? 'bg-red-50 border-red-200 text-red-800 dark:bg-red-950/40 dark:border-red-900 dark:text-red-200'
-          : 'bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/40 dark:border-amber-900 dark:text-amber-200';
-        return `
-          <div class="max-w-7xl mx-auto px-4 py-2.5 rounded-xl border text-xs flex items-center gap-2.5 ${colors}">
-            <i data-lucide="megaphone" class="w-4 h-4 shrink-0"></i>
-            <div class="flex-1">
-              ${n.club_id && state.clubs.find(c => c.id === n.club_id) ? `<span class="mr-1.5 px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10 text-[10px] font-bold uppercase tracking-wide">${state.clubs.find(c => c.id === n.club_id).name}</span>` : ''}
-              <span class="font-bold">${n.title}:</span> ${n.message}
-            </div>
-          </div>
-        `;
-      }).join('');
-      lucide.createIcons();
-    }
-
-    function renderClubCard(club) {
-      const sessionDate = getSessionDateForDay(club.day_of_week);
-      const attendees = state.attendances.filter(r => r.club_id === club.id && r.session_date === sessionDate);
-      const isGoing = attendees.some(r => r.user_id === state.user.id);
-      const eligible = isEligible(club);
-      const code = getClassroomCode(club);
-
-      return `
-        <div onclick="openClubModal('${club.id}')" class="group p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-jhgs-gold/60 transition-all cursor-pointer flex flex-col gap-2.5 ${!eligible ? 'opacity-45' : ''}">
-          <div class="flex items-start justify-between gap-2">
-            <h4 class="text-sm font-bold text-slate-900 dark:text-white leading-snug group-hover:text-jhgs-navy dark:group-hover:text-jhgs-goldSoft">${club.name}</h4>
-            <span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${club.room}</span>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-            <span>${club.display_time}</span>
-            <span>&bull;</span>
-            <span>${getYearLabel(club)}</span>
-            ${code ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-mono text-[10px] font-semibold">GC: ${code}</span>` : ''}
-          </div>
-
-          ${club.description ? `<p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${club.description}</p>` : ''}
-
-          <div class="flex items-center justify-between gap-2 pt-2 mt-auto border-t border-slate-100 dark:border-slate-800/80">
-            <button onclick="addToGoogleClassroom('${club.id}', event)" class="text-[11px] font-medium text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400 transition-colors cursor-pointer">
-              ${code ? 'Join Classroom' : '+ GC Code'}
-            </button>
-            <button onclick="toggleJoin('${club.id}', event)" class="px-3 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
-              isGoing
-                ? 'bg-emerald-600 text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-jhgs-navy hover:text-white dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-jhgs-gold dark:hover:text-jhgs-navy'
-            }">
-              ${isGoing ? 'Going ✓' : 'Join'}
-            </button>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderAdminQueue(main) {
-      const pending = state.submissions.filter(s => s.status === 'pending');
-      main.innerHTML = `
-        <div class="mb-6">
-          <h1 class="text-2xl font-extrabold tracking-tight text-jhgs-navy dark:text-white">Admin Queue</h1>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Approve suggested Google Classroom codes/clubs or post a live notice.</p>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-3">
-            <h2 class="text-sm font-bold text-jhgs-navy dark:text-white">Pending Submissions (${pending.length})</h2>
-            <div class="space-y-2.5 max-h-[28rem] overflow-y-auto">
-              ${pending.map(s => `
-                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 text-xs space-y-1.5">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="font-bold text-slate-900 dark:text-white">${s.club_name}</span>
-                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">${s.submission_type}</span>
-                  </div>
-                  ${s.class_code ? `<div class="font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Classroom Code: ${s.class_code}</div>` : ''}
-                  <p class="text-slate-600 dark:text-slate-300">${s.details}</p>
-                  <p class="text-[10px] text-slate-400">${s.day_of_week || ''} ${s.room ? `&bull; ${s.room}` : ''} &bull; ${s.profiles?.full_name || 'Student'}</p>
-                  <div class="flex gap-2 pt-1">
-                    <button onclick="reviewSubmission('${s.id}', 'approved')" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-semibold">Approve</button>
-                    <button onclick="reviewSubmission('${s.id}', 'rejected')" class="px-3 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold">Dismiss</button>
-                  </div>
-                </div>
-              `).join('') || `<p class="text-xs text-slate-400 py-4">Nothing waiting in the queue.</p>`}
-            </div>
-          </div>
-
-          <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
-            <h2 class="text-sm font-bold mb-3 text-jhgs-navy dark:text-white">Broadcast Live Notice</h2>
-            <form onsubmit="broadcastNotice(event)" class="space-y-3 text-sm">
-              <select id="noticeClub" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">
-                <option value="">All clubs (school-wide)</option>
-                ${[...state.clubs].sort((a, b) => a.name.localeCompare(b.name)).map(c => `<option value="${c.id}">${c.name} (${c.day_of_week.slice(0, 3)})</option>`).join('')}
-              </select>
-              <select id="noticeType" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">
-                <option value="room_swap">Room Swap</option>
-                <option value="cancellation">Cancellation</option>
-                <option value="info">General Notice</option>
-              </select>
-              <input id="noticeTitle" required placeholder="Headline" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
-              <textarea id="noticeMessage" required rows="2" placeholder="Message pushed to subscribers..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"></textarea>
-              <button type="submit" class="w-full py-2.5 rounded-xl bg-jhgs-navy hover:bg-jhgs-navyLight text-white font-semibold">Send Notice</button>
-            </form>
-          </div>
-        </div>
-      `;
-    }
-
-    async function broadcastNotice(e) {
-      e.preventDefault();
-      const form = e.target;
-      const clubId = document.getElementById('noticeClub').value || null;
-      const club = clubId ? state.clubs.find(c => c.id === clubId) : null;
-      const row = {
-        notice_type: document.getElementById('noticeType').value,
-        title: document.getElementById('noticeTitle').value.trim(),
-        message: document.getElementById('noticeMessage').value.trim(),
-        created_by: state.user.id,
-        club_id: clubId
-      };
-
-      let { error } = await sb.from('live_notices').insert(row);
-      if (error && /club_id/i.test(error.message)) {
-        // live_notices has no club_id column yet: fall back to naming the club in the headline
-        const { club_id, ...plain } = row;
-        if (club) plain.title = `${club.name}: ${plain.title}`;
-        ({ error } = await sb.from('live_notices').insert(plain));
-      }
-      if (error) {
-        showToast(`Could not send: ${error.message}`);
-        return;
-      }
-      showToast(club ? `Notice sent to ${club.name}` : 'Notice sent');
-      form.reset();
-      await loadNotices();
-    }
-
-    async function reviewSubmission(id, status) {
-      const sub = state.submissions.find(s => s.id === id);
-
-      if (status === 'approved' && sub?.submission_type === 'class_code' && sub.class_code) {
-        const wanted = sub.club_name.trim().toLowerCase();
-        const club = state.clubs.find(c => c.name.toLowerCase() === wanted)
-          || state.clubs.find(c => c.name.toLowerCase().includes(wanted) || wanted.includes(c.name.toLowerCase()));
-        if (!club) {
-          showToast(`No club called "${sub.club_name}" was found, so the code was not saved`);
-          return;
-        }
-
-        // try the classroom_code column first, then class_code
-        let saved = false, lastError = null;
-        for (const col of ['classroom_code', 'class_code']) {
-          const { data, error } = await sb.from('clubs').update({ [col]: sub.class_code }).eq('id', club.id).select('id');
-          if (error) { lastError = error; continue; }
-          if (data && data.length) { saved = true; break; }
-          lastError = { message: 'update was blocked (no permission to edit clubs)' };
-          break;
-        }
-        if (!saved) {
-          console.error('Saving classroom code failed:', lastError);
-          showToast(`Could not save code: ${lastError?.message || 'unknown error'}`);
-          return;
-        }
-        await loadClubs();
-      }
-
-      const { error } = await sb.from('club_submissions').update({
-        status,
-        reviewed_by: state.user.id,
-        reviewed_at: new Date().toISOString()
-      }).eq('id', id);
-      if (error) {
-        showToast(`Could not update submission: ${error.message}`);
-        return;
-      }
-      showToast(status === 'approved' ? 'Approved and saved' : 'Dismissed');
-      await loadSubmissions();
-      renderApp();
-    }
-
-    function renderApp() {
-      const myCount = new Set(state.attendances.filter(r => r.user_id === state.user.id).map(r => r.club_id)).size;
-      document.getElementById('myClubsBadge').textContent = myCount;
-
-      const main = document.getElementById('mainContent');
-
-      if (state.currentView === 'admin' && state.profile?.is_admin) {
-        renderAdminQueue(main);
-        lucide.createIcons();
-        return;
-      }
-
-      const clubs = getFilteredClubs();
-      const activeBreak = getActiveBreak();
-
-      if (state.currentView === 'today') {
-        if (activeBreak) {
-          main.innerHTML = `
-            <div class="max-w-lg mx-auto mt-12 p-10 text-center rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <div class="w-12 h-12 mx-auto mb-4 rounded-2xl bg-jhgs-gold/15 text-jhgs-gold flex items-center justify-center">
-                <i data-lucide="calendar-off" class="w-6 h-6"></i>
-              </div>
-              <h1 class="text-xl font-bold text-jhgs-navy dark:text-white">No Clubs Today</h1>
-              <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">It's currently <strong>${activeBreak.name}</strong>. Clubs resume on ${activeBreak.resumes}.</p>
-              <button onclick="setView('timetable')" class="mt-6 px-5 py-2.5 rounded-xl bg-jhgs-navy text-white text-xs font-semibold">Browse Timetable</button>
-            </div>
-          `;
-        } else {
-          const todayName = getTodayDayName() || 'Monday';
-          const todayClubs = clubs.filter(c => c.day_of_week === todayName);
-          main.innerHTML = `
-            <div class="mb-6">
-              <h1 class="text-2xl font-extrabold tracking-tight text-jhgs-navy dark:text-white">${todayName}</h1>
-              <p class="text-sm text-slate-500 dark:text-slate-400">${todayClubs.length} clubs on today.</p>
-            </div>
-            ${SLOTS.map(slot => {
-              const slotClubs = todayClubs.filter(c => c.time_slot === slot);
-              if (!slotClubs.length) return '';
-              return `
-                <section class="mb-8">
-                  <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">${slot}</h2>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${slotClubs.map(renderClubCard).join('')}</div>
-                </section>
-              `;
-            }).join('') || `<div class="p-12 text-center text-sm text-slate-400 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">No clubs match your filters today.</div>`}
-          `;
-        }
-      } else if (state.currentView === 'myclubs') {
-        main.innerHTML = `
-          <div class="mb-6">
-            <h1 class="text-2xl font-extrabold tracking-tight text-jhgs-navy dark:text-white">My Clubs</h1>
-            <p class="text-sm text-slate-500 dark:text-slate-400">Clubs you've joined${activeBreak ? ` (resuming ${activeBreak.resumes})` : ''}.</p>
-          </div>
-          ${clubs.length
-            ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${clubs.map(renderClubCard).join('')}</div>`
-            : `<div class="p-12 text-center text-sm text-slate-400 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">You haven't joined any clubs yet.</div>`
-          }
-        `;
-      } else {
-        main.innerHTML = `
-          <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h1 class="text-2xl font-extrabold tracking-tight text-jhgs-navy dark:text-white">Weekly Timetable</h1>
-              <p class="text-sm text-slate-500 dark:text-slate-400">${clubs.length} clubs across the school week.</p>
-            </div>
-            ${state.eligibleOnly ? `<button onclick="document.getElementById('eligibleOnlyToggle').click()" class="text-xs font-semibold text-jhgs-navy dark:text-jhgs-goldSoft underline cursor-pointer">Show All Years</button>` : ''}
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-5">
-            ${DAYS.map(day => {
-              const dayClubs = clubs.filter(c => c.day_of_week === day);
-              return `
-                <div class="space-y-3">
-                  <div class="flex items-center justify-between px-1">
-                    <h2 class="text-sm font-bold text-jhgs-navy dark:text-white">${day}</h2>
-                    <span class="text-xs text-slate-400">${dayClubs.length}</span>
-                  </div>
-                  ${SLOTS.map(slot => {
-                    const slotClubs = dayClubs.filter(c => c.time_slot === slot);
-                    if (!slotClubs.length) return '';
-                    return `
-                      <div class="space-y-2.5">
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-jhgs-gold px-1">${slot}</div>
-                        ${slotClubs.map(renderClubCard).join('')}
-                      </div>
-                    `;
-                  }).join('') || `<div class="p-4 text-center text-xs text-slate-400 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">No clubs</div>`}
-                </div>
-              `;
-            }).join('')}
-          </div>
-        `;
-      }
-      lucide.createIcons();
-    }
-
-    function openClubModal(clubId) {
-      const club = state.clubs.find(c => c.id === clubId);
-      if (!club) return;
-      state.activeModalClubId = clubId;
-      const code = getClassroomCode(club);
-
-      document.getElementById('modalBadges').innerHTML = `
-        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-jhgs-navy text-jhgs-gold">${club.day_of_week}</span>
-        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${club.display_time}</span>
-        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Room ${club.room}</span>
-        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-jhgs-gold/15 text-jhgs-navy dark:text-jhgs-goldSoft">${getYearLabel(club)}</span>
-        ${code ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">GC: ${code}</span>` : ''}
-      `;
-      document.getElementById('modalTitle').textContent = club.name;
-      const metaBits = [club.category];
-      if (club.staff_lead) metaBits.push(`Led by ${club.staff_lead}`);
-      if (club.start_date_info) metaBits.push(`Starts ${club.start_date_info}`);
-      document.getElementById('modalMeta').textContent = metaBits.join(' • ');
-      document.getElementById('modalDescription').textContent = club.description || 'No description provided for this club.';
-
-      const sessionDate = getSessionDateForDay(club.day_of_week);
-      const isGoing = state.attendances.some(r => r.club_id === clubId && r.user_id === state.user.id && r.session_date === sessionDate);
-      const joinBtn = document.getElementById('modalJoinBtn');
-      joinBtn.textContent = isGoing ? 'Going ✓ (Click to leave)' : 'Join Club';
-      joinBtn.className = `w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-        isGoing ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-jhgs-navy text-white hover:bg-jhgs-navyLight'
-      }`;
-      joinBtn.onclick = () => toggleJoin(clubId);
-
-      const gcBtn = document.getElementById('modalClassroomBtn');
-      gcBtn.innerHTML = `<i data-lucide="book-open" class="w-3.5 h-3.5 text-emerald-600"></i> ${code ? 'Join Classroom' : 'Add Classroom code'}`;
-      gcBtn.onclick = (e) => addToGoogleClassroom(clubId, e);
-
-      document.getElementById('modalGcalLink').href = buildGoogleCalUrl(club);
-      renderModalAttendees(clubId);
-
-      const modal = document.getElementById('clubModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      lucide.createIcons();
-    }
-
-    function renderModalAttendees(clubId) {
-      const club = state.clubs.find(c => c.id === clubId);
-      if (!club) return;
-      const sessionDate = getSessionDateForDay(club.day_of_week);
-      const attendees = state.attendances.filter(r => r.club_id === clubId && r.session_date === sessionDate);
-      document.getElementById('modalAttendeeCount').textContent = `${attendees.length} going`;
-
-      document.getElementById('modalAttendeeList').innerHTML = attendees.map(a => {
-        const p = a.profiles || {};
-        const src = p.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.full_name || 'J')}&background=0F2439&color=C59B27`;
-        return `
-          <div class="flex items-center gap-3 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60">
-            <img src="${src}" class="w-8 h-8 rounded-full object-cover" />
-            <div class="min-w-0 flex-1">
-              <div class="text-xs font-semibold text-slate-900 dark:text-white truncate">${p.full_name || 'JHGS Student'}</div>
-              <div class="text-[10px] text-slate-500 dark:text-slate-400">${p.year_group ? `Year ${p.year_group}` : 'Staff'}</div>
-            </div>
-          </div>
-        `;
-      }).join('') || `<p class="text-xs text-slate-400 py-2">No one has joined yet.</p>`;
-    }
-
-    function closeClubModal() {
-      state.activeModalClubId = null;
-      const modal = document.getElementById('clubModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function updateSubmissionFields() {
-      const type = document.getElementById('subType').value;
-      const isCode = type === 'class_code';
-      // A code request only needs the club name and the code itself
-      document.getElementById('subCodeWrap').classList.toggle('hidden', !isCode);
-      document.getElementById('subExtraWrap').classList.toggle('hidden', isCode);
-      document.getElementById('subClassCode').required = isCode;
-      document.getElementById('subDetails').required = !isCode;
-    }
-
-    function openSubmissionModal(presetType = null, presetClubName = '') {
-      document.getElementById('clubNameList').innerHTML = state.clubs
-        .map(c => `<option value="${c.name.replace(/"/g, '&quot;')}"></option>`).join('');
-      if (presetType) document.getElementById('subType').value = presetType;
-      if (presetClubName) document.getElementById('subClubName').value = presetClubName;
-      updateSubmissionFields();
-      const modal = document.getElementById('submissionModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      lucide.createIcons();
-    }
-
-    function closeSubmissionModal() {
-      const modal = document.getElementById('submissionModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    async function submitFeedback(e) {
-      e.preventDefault();
-      const btn = document.getElementById('subSubmitBtn');
-      const type = document.getElementById('subType').value;
-      const clubName = document.getElementById('subClubName').value.trim();
-      const isCode = type === 'class_code';
-      const known = state.clubs.find(c => c.name.toLowerCase() === clubName.toLowerCase());
-
-      const row = {
-        submitted_by: state.user.id,
-        submission_type: type,
-        club_name: clubName,
-        class_code: isCode ? (document.getElementById('subClassCode').value.trim() || null) : null,
-        // for code requests, fill the rest from the club itself so nothing is asked of the student
-        day_of_week: isCode ? (known?.day_of_week || null) : document.getElementById('subDay').value,
-        room: isCode ? (known?.room || null) : (document.getElementById('subRoom').value.trim() || null),
-        details: isCode ? `Suggested Google Classroom code for ${clubName}` : document.getElementById('subDetails').value.trim()
-      };
-
-      btn.disabled = true;
-      btn.textContent = 'Submitting...';
-      const { error } = await sb.from('club_submissions').insert(row);
-      btn.disabled = false;
-      btn.textContent = 'Submit';
-
-      if (error) {
-        console.error('Submission failed:', error);
-        showToast(`Could not submit: ${error.message}`);
-        return;
-      }
-      showToast('Submitted, thanks!');
-      e.target.reset();
-      updateSubmissionFields();
-      closeSubmissionModal();
-      if (state.profile?.is_admin) await loadSubmissions();
-    }
-
-    initTheme();
-    lucide.createIcons();
-    setView('timetable');
-
-    sb.auth.getSession().then(({ data: { session } }) => handleSession(session));
-    sb.auth.onAuthStateChange((_event, session) => {
-      if (session && !state.user) handleSession(session);
+  function getFilteredClubs() {
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const cat = document.getElementById('categoryFilter').value;
+    return state.clubs.filter(club => {
+      if (cat !== 'ALL' && club.category !== cat) return false;
+      if (q && !clubMatchesSearch(club, q)) return false;
+      if (yearHidden() && !isEligible(club)) return false;
+      if (state.currentView === 'myclubs') return state.attendances.some(r => r.club_id === club.id && r.user_id === state.user.id);
+      return true;
     });
-  </script>
+  }
+
+  /* ---------- strip: break banner and notices ---------- */
+  function renderStrip() {
+    const brk = getActiveBreak();
+    const banner = document.getElementById('breakBanner');
+    banner.innerHTML = brk
+      ? `<div class="banner"><span><strong>${esc(brk.name)}.</strong> Clubs are back <strong>${esc(brk.resumes)}</strong>.</span></div>`
+      : '';
+
+    const box = document.getElementById('noticesContainer');
+    box.innerHTML = state.notices.map(n => {
+      const club = n.club_id ? state.clubs.find(c => c.id === n.club_id) : null;
+      return `<div class="notice ${n.notice_type === 'cancellation' ? 'cancel' : ''}">
+        ${club ? `<span class="tag">${esc(club.name)}</span>` : ''}
+        <span><strong>${esc(n.title)}:</strong> ${esc(n.message)}</span>
+      </div>`;
+    }).join('');
+
+    document.getElementById('strip').classList.toggle('hidden', !brk && !state.notices.length);
+  }
+
+  /* ---------- club cards and groups ---------- */
+  function renderClubCard(club, opts = {}) {
+    const attendees = attendeesFor(club);
+    const isGoing = attendees.some(r => r.user_id === state.user.id);
+    const code = getClassroomCode(club);
+    const id = esc(club.id);
+
+    return `
+      <article class="card ${isGoing ? 'going' : ''} ${isEligible(club) ? '' : 'dim'}" onclick="openClubModal('${id}')">
+        <div class="club-top">
+          <h4>${esc(club.name)}</h4>
+          <span class="room">${esc(club.room)}</span>
+        </div>
+        <div class="club-meta">
+          ${opts.showDay ? `<span>${esc(club.day_of_week.slice(0, 3))}</span>` : ''}
+          <span>${esc(clubTime(club))}</span>
+          <span>${esc(getYearLabel(club))}</span>
+          ${code ? `<span class="code">${esc(code)}</span>` : ''}
+        </div>
+        ${settings.showDescriptions && club.description ? `<p class="club-desc">${esc(club.description)}</p>` : ''}
+        ${attendees.length ? `<div class="going-row">${avatarStack(attendees, 5)}<span>${attendees.length} going</span></div>` : ''}
+        <div class="club-foot">
+          <button class="link" onclick="addToGoogleClassroom('${id}', event)">${code ? 'Join Classroom' : 'Add code'}</button>
+          <button class="join ${isGoing ? 'on' : ''}" onclick="toggleJoin('${id}', event)">${isGoing ? 'Going' : 'Join'}</button>
+        </div>
+      </article>`;
+  }
+
+  function attendeesFor(club) {
+    const date = getSessionDateForDay(club.day_of_week);
+    const seen = new Set();
+    return state.attendances.filter(r => {
+      if (r.club_id !== club.id || r.session_date !== date || seen.has(r.user_id)) return false;
+      seen.add(r.user_id);
+      return true;
+    });
+  }
+  function avatarHtml(a) {
+    const p = a.profiles || {};
+    const name = p.full_name || 'Student';
+    return `<span class="av" title="${esc(name)}">${esc(name.trim().charAt(0).toUpperCase() || '?')}${p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
+  }
+  function avatarStack(list, max = 4) {
+    if (!list.length) return '';
+    const shown = list.slice(0, max);
+    const extra = list.length - shown.length;
+    return `<div class="avs">${shown.map(avatarHtml).join('')}${extra > 0 ? `<span class="av more">+${extra}</span>` : ''}</div>`;
+  }
+
+  function clubGroups(list, stack) {
+    const sorted = sortClubs(list);
+    const cls = stack ? 'cards stack' : 'cards';
+    if (!settings.groupBySlot) return `<div class="${cls}">${sorted.map(c => renderClubCard(c)).join('')}</div>`;
+    const known = new Set(SLOTS);
+    const groups = SLOTS.map(s => [s, sorted.filter(c => c.time_slot === s)]);
+    groups.push(['Other', sorted.filter(c => !known.has(c.time_slot))]);
+    return groups.filter(([, g]) => g.length).map(([name, g]) => `
+      <div class="slot">
+        <p class="slot-label">${esc(name)}</p>
+        <div class="${cls}">${g.map(c => renderClubCard(c)).join('')}</div>
+      </div>`).join('');
+  }
+
+  const todayTag = day => (day === getTodayDayName() ? '<em class="today-tag">today</em>' : '');
+  const countLabel = n => `${n} ${n === 1 ? 'club' : 'clubs'}`;
+
+  function renderTimetable(main, clubs) {
+    const days = orderedDays();
+    const yr = state.profile?.year_group;
+    const note = yearHidden()
+      ? `<button class="link" onclick="setYearFilter('all')">Year ${yr} only. Show all years</button>`
+      : (yr && settings.yearFilter === 'all' ? `<button class="link" onclick="setYearFilter('hide')">All years. Hide other years</button>` : '');
+
+    let body;
+    if (settings.layout === 'grid') {
+      const list = [...clubs].sort((a, b) =>
+        days.indexOf(a.day_of_week) - days.indexOf(b.day_of_week) ||
+        (settings.sortBy === 'name' ? a.name.localeCompare(b.name) : (a.start_time || '').localeCompare(b.start_time || '')));
+      body = list.length
+        ? `<div class="cards">${list.map(c => renderClubCard(c, { showDay: true })).join('')}</div>`
+        : `<div class="empty box">No clubs found.</div>`;
+    } else if (settings.layout === 'rows') {
+      body = days.map(day => {
+        const dc = clubs.filter(c => c.day_of_week === day);
+        return `<section class="day-row">
+          <div class="day-label"><h2>${day}${todayTag(day)}</h2><span>${countLabel(dc.length)}</span></div>
+          <div>${dc.length ? clubGroups(dc, false) : '<div class="empty">No clubs</div>'}</div>
+        </section>`;
+      }).join('');
+    } else {
+      body = `<div class="tt-cols">${days.map(day => {
+        const dc = clubs.filter(c => c.day_of_week === day);
+        return `<section>
+          <div class="day-head"><h2>${day}${todayTag(day)}</h2><span>${dc.length}</span></div>
+          ${dc.length ? clubGroups(dc, true) : '<div class="empty box">No clubs</div>'}
+        </section>`;
+      }).join('')}</div>`;
+    }
+
+    main.innerHTML = `
+      <div class="page-head">
+        <div><h1>Weekly timetable</h1><p>${countLabel(clubs.length)}</p></div>
+        <div>${note}</div>
+      </div>
+      ${body}`;
+  }
+
+  function renderToday(main, clubs) {
+    const brk = getActiveBreak();
+    if (brk) {
+      main.innerHTML = `
+        <div class="page-head"><div><h1>No clubs today</h1><p>${esc(brk.name)}. Back ${esc(brk.resumes)}.</p></div></div>
+        <button class="btn" onclick="setView('timetable')">Browse the timetable</button>`;
+      return;
+    }
+    const weekend = !getTodayDayName();
+    const day = getTodayDayName() || 'Monday';
+    const list = clubs.filter(c => c.day_of_week === day);
+    main.innerHTML = `
+      <div class="page-head"><div>
+        <h1>${day}</h1>
+        <p>${weekend ? 'Weekend, so this is Monday. ' : ''}${countLabel(list.length)}</p>
+      </div></div>
+      ${list.length ? clubGroups(list, false) : '<div class="empty box">No clubs found.</div>'}`;
+  }
+
+  function renderTrending(main, clubs) {
+    const ranked = clubs
+      .map(c => ({ c, going: attendeesFor(c) }))
+      .filter(x => x.going.length)
+      .sort((a, b) => b.going.length - a.going.length || a.c.name.localeCompare(b.c.name))
+      .slice(0, 10);
+    const max = ranked.length ? ranked[0].going.length : 1;
+
+    main.innerHTML = `
+      <div class="page-head"><div><h1>Trending</h1><p>Most people going</p></div></div>
+      ${ranked.length ? `<div class="trend">${ranked.map(({ c, going }, i) => `
+        <div class="trend-row" onclick="openClubModal('${esc(c.id)}')">
+          <div class="rank">${i + 1}</div>
+          <div class="trend-main">
+            <div class="trend-top"><h4>${esc(c.name)}</h4><span class="muted">${esc(c.day_of_week)} ${esc(clubTime(c))}</span></div>
+            <div class="bar"><i style="width:${Math.max(6, Math.round(going.length / max * 100))}%"></i></div>
+          </div>
+          ${avatarStack(going, 4)}
+          <div class="num">${going.length}</div>
+        </div>`).join('')}</div>` : '<div class="empty box">Nobody has joined anything yet.</div>'}`;
+  }
+
+  function renderMyClubs(main, clubs) {
+    const days = orderedDays();
+    const list = [...clubs].sort((a, b) => days.indexOf(a.day_of_week) - days.indexOf(b.day_of_week) || (a.start_time || '').localeCompare(b.start_time || ''));
+    const brk = getActiveBreak();
+    main.innerHTML = `
+      <div class="page-head"><div><h1>My clubs</h1><p>${countLabel(list.length)}${brk ? `. Back ${esc(brk.resumes)}` : ''}</p></div></div>
+      ${list.length ? `<div class="cards">${list.map(c => renderClubCard(c, { showDay: true })).join('')}</div>` : `<div class="empty box">Nothing joined yet.</div>`}`;
+  }
+
+  /* ---------- settings view ---------- */
+  function seg(key, options) {
+    return `<div class="seg">${options.map(([val, label]) =>
+      `<button class="opt ${settings[key] === val ? 'on' : ''}" onclick='setSetting(${JSON.stringify(key)}, ${JSON.stringify(val)})'>${label}</button>`).join('')}</div>`;
+  }
+  const block = (title, desc, control) => `
+    <section class="set-block">
+      <div><h3>${title}</h3>${desc ? `<p>${desc}</p>` : ''}</div>
+      <div>${control}</div>
+    </section>`;
+
+  function renderSettings(main) {
+    const themeTiles = Object.entries(THEMES).map(([key, t]) => {
+      const p = key === 'custom' ? settings.custom : key === 'system' ? THEMES.light : t;
+      const pvBg = key === 'system' ? `linear-gradient(90deg, ${THEMES.light.bg} 50%, ${THEMES.dark.bg} 50%)` : p.bg;
+      return `<button class="theme ${settings.theme === key ? 'on' : ''}" onclick="setSetting('theme', '${key}')">
+        <div class="pv" style="background:${pvBg}">
+          <i style="width:55%;background:${p.text}"></i>
+          <i style="width:85%;background:${p.surface}"></i>
+          <i style="width:35%;background:${settings.accent}"></i>
+        </div>${t.label}
+      </button>`;
+    }).join('');
+
+    const custom = settings.theme === 'custom' ? `
+      <div class="pickers">
+        <label class="picker"><input type="color" value="${settings.custom.bg}" oninput="setCustom('bg', this.value)"> Background</label>
+        <label class="picker"><input type="color" value="${settings.custom.surface}" oninput="setCustom('surface', this.value)"> Cards</label>
+        <label class="picker"><input type="color" value="${settings.custom.text}" oninput="setCustom('text', this.value)"> Text</label>
+      </div>` : '';
+
+    const swatches = ACCENTS.map(([name, hex]) =>
+      `<button class="sw ${settings.accent.toLowerCase() === hex.toLowerCase() ? 'on' : ''}" style="background:${hex}" title="${name}" aria-label="${name}" onclick="setSetting('accent', '${hex}')"></button>`).join('');
+
+    const on = notifStatusText() === 'On';
+
+    main.innerHTML = `
+      <div class="page-head"><div><h1>Settings</h1></div></div>
+      <div class="settings">
+        ${block('Theme', '', `<div class="themes">${themeTiles}</div>${custom}`)}
+        ${block('Accent colour', '', `
+          <div class="swatches">${swatches}
+            <label class="picker" style="margin-left:6px"><input type="color" value="${settings.accent}" oninput="setAccentLive(this.value)" onchange="renderApp()"> Custom</label>
+          </div>`)}
+        ${block('Layout', '', seg('layout', [['columns', 'Columns (days left to right)'], ['rows', 'Rows (days top to bottom)'], ['grid', 'Grid (one list of cards)']]))}
+        ${block('Day order', '', seg('dayOrder', [['mon-fri', 'Monday first'], ['fri-mon', 'Friday first'], ['today-first', 'Today first']]))}
+        ${block('Sort by', '', seg('sortBy', [['time', 'Start time'], ['name', 'Name']]))}
+        ${block('Time format', '', seg('timeFormat', [['24h', '24 hour (13:10)'], ['12h', '12 hour (1:10pm)']]))}
+        ${block('Time slots', '', seg('groupBySlot', [[true, 'Group by slot'], [false, 'One list']]))}
+        ${block('Card size', '', seg('density', [['comfortable', 'Comfortable'], ['compact', 'Compact']]))}
+        ${block('Descriptions', '', seg('showDescriptions', [[true, 'Show'], [false, 'Hide']]))}
+        ${block('Reminders', '', `<div class="seg"><button class="opt ${on ? 'on' : ''}" onclick="toggleNotifications()">${esc(notifStatusText())}</button></div>`)}
+        ${block('Reset', '', `<button class="btn sm" onclick="resetSettings()">Reset</button>`)}
+      </div>`;
+  }
+
+  /* ---------- admin ---------- */
+  function renderAdminQueue(main) {
+    const pending = state.submissions.filter(s => s.status === 'pending');
+    const clubOptions = [...state.clubs].sort((a, b) => a.name.localeCompare(b.name))
+      .map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.day_of_week.slice(0, 3))})</option>`).join('');
+
+    main.innerHTML = `
+      <div class="page-head"><div><h1>Admin</h1></div></div>
+      <div class="admin-grid">
+        <div class="panel">
+          <h2>Suggestions (${pending.length})</h2>
+          <div class="stackv" style="max-height:30rem;overflow-y:auto">
+            ${pending.map(s => `
+              <div class="sub-item">
+                <div class="top"><strong>${esc(s.club_name)}</strong><span class="chip">${esc(s.submission_type)}</span></div>
+                ${s.class_code ? `<div class="gc">${esc(s.class_code)}</div>` : ''}
+                <div>${esc(s.details)}</div>
+                <div class="muted" style="font-size:12px">${esc(s.day_of_week || '')}${s.room ? ` / ${esc(s.room)}` : ''} / ${esc(s.profiles?.full_name || 'Student')}</div>
+                <div class="acts">
+                  <button class="btn primary sm" onclick="reviewSubmission('${esc(s.id)}', 'approved')">Approve</button>
+                  <button class="btn sm" onclick="reviewSubmission('${esc(s.id)}', 'rejected')">Dismiss</button>
+                </div>
+              </div>`).join('') || '<p class="empty">Nothing to review.</p>'}
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Notice</h2>
+          <form class="form" onsubmit="broadcastNotice(event)">
+            <div>
+              <label class="lbl">Club</label>
+              <select id="noticeClub" class="select"><option value="">All clubs (school-wide)</option>${clubOptions}</select>
+            </div>
+            <div>
+              <label class="lbl">Type</label>
+              <select id="noticeType" class="select">
+                <option value="room_swap">Room swap</option>
+                <option value="cancellation">Cancellation</option>
+                <option value="info">General notice</option>
+              </select>
+            </div>
+            <div><label class="lbl">Headline</label><input id="noticeTitle" class="input" required /></div>
+            <div><label class="lbl">Message</label><textarea id="noticeMessage" class="input" rows="3" required></textarea></div>
+            <button type="submit" class="btn primary full">Send notice</button>
+          </form>
+        </div>
+      </div>`;
+  }
+
+  async function broadcastNotice(e) {
+    e.preventDefault();
+    const form = e.target;
+    const clubId = document.getElementById('noticeClub').value || null;
+    const club = clubId ? state.clubs.find(c => c.id === clubId) : null;
+    const row = {
+      notice_type: document.getElementById('noticeType').value,
+      title: document.getElementById('noticeTitle').value.trim(),
+      message: document.getElementById('noticeMessage').value.trim(),
+      created_by: state.user.id,
+      club_id: clubId
+    };
+
+    let { error } = await sb.from('live_notices').insert(row);
+    if (error && /club_id/i.test(error.message)) {
+      // live_notices has no club_id column yet: fall back to naming the club in the headline
+      const { club_id, ...plain } = row;
+      if (club) plain.title = `${club.name}: ${plain.title}`;
+      ({ error } = await sb.from('live_notices').insert(plain));
+    }
+    if (error) { showToast(`Could not send: ${error.message}`); return; }
+    showToast(club ? `Notice sent to ${club.name}` : 'Notice sent');
+    form.reset();
+    await loadNotices();
+  }
+
+  async function reviewSubmission(id, status) {
+    const sub = state.submissions.find(s => s.id === id);
+
+    if (status === 'approved' && sub?.submission_type === 'class_code' && sub.class_code) {
+      const wanted = sub.club_name.trim().toLowerCase();
+      const club = state.clubs.find(c => c.name.toLowerCase() === wanted)
+        || state.clubs.find(c => c.name.toLowerCase().includes(wanted) || wanted.includes(c.name.toLowerCase()));
+      if (!club) {
+        showToast(`No club called "${sub.club_name}" was found, so the code was not saved`);
+        return;
+      }
+      let saved = false, lastError = null;
+      for (const col of ['classroom_code', 'class_code']) {
+        const { data, error } = await sb.from('clubs').update({ [col]: sub.class_code }).eq('id', club.id).select('id');
+        if (error) { lastError = error; continue; }
+        if (data && data.length) { saved = true; break; }
+        lastError = { message: 'update was blocked (no permission to edit clubs)' };
+        break;
+      }
+      if (!saved) {
+        console.error('Saving classroom code failed:', lastError);
+        showToast(`Could not save code: ${lastError?.message || 'unknown error'}`);
+        return;
+      }
+      await loadClubs();
+    }
+
+    const { error } = await sb.from('club_submissions').update({
+      status,
+      reviewed_by: state.user.id,
+      reviewed_at: new Date().toISOString()
+    }).eq('id', id);
+    if (error) { showToast(`Could not update submission: ${error.message}`); return; }
+    showToast(status === 'approved' ? 'Approved and saved' : 'Dismissed');
+    await loadSubmissions();
+    renderApp();
+  }
+
+  /* ---------- main render ---------- */
+  function renderApp() {
+    if (!state.user) return;
+    document.getElementById('myClubsBadge').textContent =
+      new Set(state.attendances.filter(r => r.user_id === state.user.id).map(r => r.club_id)).size;
+    renderStrip();
+
+    const main = document.getElementById('mainContent');
+    const view = state.currentView;
+    document.getElementById('tools').style.visibility = (view === 'settings' || view === 'admin') ? 'hidden' : 'visible';
+
+    if (view === 'admin') {
+      if (isAdmin()) return renderAdminQueue(main);
+      state.currentView = 'timetable';
+    }
+    if (view === 'settings') return renderSettings(main);
+
+    const clubs = getFilteredClubs();
+    if (state.currentView === 'trending') renderTrending(main, clubs);
+    else if (state.currentView === 'today') renderToday(main, clubs);
+    else if (state.currentView === 'myclubs') renderMyClubs(main, clubs);
+    else renderTimetable(main, clubs);
+  }
+
+  /* ---------- club dialog ---------- */
+  function openClubModal(clubId) {
+    const club = state.clubs.find(c => c.id === clubId);
+    if (!club) return;
+    state.activeModalClubId = clubId;
+    const code = getClassroomCode(club);
+
+    document.getElementById('modalBadges').innerHTML = `
+      <span class="chip strong">${esc(club.day_of_week)}</span>
+      <span class="chip">${esc(clubTime(club))}</span>
+      <span class="chip">Room ${esc(club.room)}</span>
+      <span class="chip">${esc(getYearLabel(club))}</span>
+      ${code ? `<span class="chip code">${esc(code)}</span>` : ''}`;
+    document.getElementById('modalTitle').textContent = club.name;
+    const meta = [club.category];
+    if (club.staff_lead) meta.push(`Led by ${club.staff_lead}`);
+    if (club.start_date_info) meta.push(`Starts ${club.start_date_info}`);
+    document.getElementById('modalMeta').textContent = meta.join(' / ');
+    document.getElementById('modalDescription').textContent = club.description || 'No description yet.';
+
+    const sessionDate = getSessionDateForDay(club.day_of_week);
+    const isGoing = state.attendances.some(r => r.club_id === clubId && r.user_id === state.user.id && r.session_date === sessionDate);
+    const joinBtn = document.getElementById('modalJoinBtn');
+    joinBtn.textContent = isGoing ? 'Going. Click to leave' : 'Join club';
+    joinBtn.className = `btn full ${isGoing ? '' : 'primary'}`;
+    joinBtn.onclick = () => toggleJoin(clubId);
+
+    const gcBtn = document.getElementById('modalClassroomBtn');
+    gcBtn.innerHTML = `${logoImg(CLASSROOM_LOGO)} ${code ? 'Join Classroom' : 'Add Classroom code'}`;
+    gcBtn.onclick = (e) => addToGoogleClassroom(clubId, e);
+
+    const cal = document.getElementById('modalGcalLink');
+    cal.innerHTML = `${logoImg(GCAL_LOGO)} Google Calendar`;
+    cal.href = buildGoogleCalUrl(club);
+
+    renderModalAttendees(clubId);
+    document.getElementById('clubModal').classList.add('open');
+  }
+
+  function renderModalAttendees(clubId) {
+    const club = state.clubs.find(c => c.id === clubId);
+    if (!club) return;
+    const sessionDate = getSessionDateForDay(club.day_of_week);
+    const attendees = state.attendances.filter(r => r.club_id === clubId && r.session_date === sessionDate);
+    document.getElementById('modalAttendeeCount').textContent = `${attendees.length} going`;
+    document.getElementById('modalAttendeeList').innerHTML = attendees.map(a => {
+      const p = a.profiles || {};
+      const src = p.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.full_name || 'J')}&background=0F2439&color=C59B27`;
+      return `<div class="person">
+        <img src="${esc(src)}" alt="" />
+        <div><div class="nm">${esc(p.full_name || 'JHGS student')}</div><div class="yr">${p.year_group ? `Year ${p.year_group}` : 'Staff'}</div></div>
+      </div>`;
+    }).join('') || '<p class="empty">No one yet.</p>';
+  }
+
+  function closeClubModal() {
+    state.activeModalClubId = null;
+    document.getElementById('clubModal').classList.remove('open');
+  }
+
+  /* ---------- suggestions ---------- */
+  function updateSubmissionFields() {
+    const isCode = document.getElementById('subType').value === 'class_code';
+    document.getElementById('subCodeWrap').classList.toggle('hidden', !isCode);
+    document.getElementById('subExtraWrap').classList.toggle('hidden', isCode);
+    document.getElementById('subClassCode').required = isCode;
+    document.getElementById('subDetails').required = !isCode;
+  }
+
+  function openSubmissionModal(presetType = null, presetClubName = '') {
+    document.getElementById('clubNameList').innerHTML = state.clubs.map(c => `<option value="${esc(c.name)}"></option>`).join('');
+    if (presetType) document.getElementById('subType').value = presetType;
+    if (presetClubName) document.getElementById('subClubName').value = presetClubName;
+    updateSubmissionFields();
+    document.getElementById('submissionModal').classList.add('open');
+  }
+
+  function closeSubmissionModal() {
+    document.getElementById('submissionModal').classList.remove('open');
+  }
+
+  async function submitFeedback(e) {
+    e.preventDefault();
+    const btn = document.getElementById('subSubmitBtn');
+    const type = document.getElementById('subType').value;
+    const clubName = document.getElementById('subClubName').value.trim();
+    const isCode = type === 'class_code';
+    const known = state.clubs.find(c => c.name.toLowerCase() === clubName.toLowerCase());
+
+    const row = {
+      submitted_by: state.user.id,
+      submission_type: type,
+      club_name: clubName,
+      class_code: isCode ? (document.getElementById('subClassCode').value.trim() || null) : null,
+      day_of_week: isCode ? (known?.day_of_week || null) : document.getElementById('subDay').value,
+      room: isCode ? (known?.room || null) : (document.getElementById('subRoom').value.trim() || null),
+      details: isCode ? `Suggested Google Classroom code for ${clubName}` : document.getElementById('subDetails').value.trim()
+    };
+
+    btn.disabled = true;
+    btn.textContent = 'Submitting';
+    const { error } = await sb.from('club_submissions').insert(row);
+    btn.disabled = false;
+    btn.textContent = 'Submit';
+
+    if (error) {
+      console.error('Submission failed:', error);
+      showToast(`Could not submit: ${error.message}`);
+      return;
+    }
+    showToast('Submitted');
+    e.target.reset();
+    updateSubmissionFields();
+    closeSubmissionModal();
+    if (isAdmin()) await loadSubmissions();
+  }
+
+  /* ---------- start ---------- */
+  document.querySelectorAll('img[data-logo="bird"]').forEach(img => {
+    img.onerror = () => { img.style.display = 'none'; if (img.nextElementSibling) img.nextElementSibling.style.display = 'block'; };
+    img.src = BIRD_LOGO;
+  });
+  applyAppearance();
+  if (window.matchMedia) {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (settings.theme === 'system') applyAppearance();
+    });
+  }
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.nav === state.currentView));
+
+  sb.auth.getSession().then(({ data: { session } }) => handleSession(session));
+  sb.auth.onAuthStateChange((_event, session) => {
+    if (session && !state.user) handleSession(session);
+  });
+</script>
 </body>
 </html>
