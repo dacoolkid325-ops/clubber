@@ -445,12 +445,15 @@
 
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+  // start and end are the first and last days off. resumes is the day school opens again.
   const SCHOOL_BREAKS = [
-    { name: 'Christmas Break', start: '2026-12-17', end: '2027-01-04', resumes: 'Monday 5 January 2027' },
-    { name: 'February Half Term', start: '2027-02-15', end: '2027-02-19', resumes: 'Monday 22 February 2027' },
-    { name: 'Easter Break', start: '2027-03-29', end: '2027-04-09', resumes: 'Monday 12 April 2027' },
-    { name: 'May Half Term', start: '2027-05-31', end: '2027-06-04', resumes: 'Monday 7 June 2027' },
-    { name: 'Summer Holiday', start: '2027-07-22', end: '2027-09-03', resumes: 'September 2027' }
+    { name: 'Christmas Break', start: '2026-12-17', end: '2027-01-03', resumes: 'Monday 4 January 2027' },
+    { name: 'February Half Term', start: '2027-02-12', end: '2027-02-21', resumes: 'Monday 22 February 2027' },
+    { name: 'Easter Break', start: '2027-03-25', end: '2027-04-11', resumes: 'Monday 12 April 2027' },
+    { name: 'May Half Term', start: '2027-05-29', end: '2027-06-06', resumes: 'Monday 7 June 2027' },
+    { name: 'Summer Holiday', start: '2027-07-16', end: '2027-09-05', resumes: 'Monday 6 September 2027' },
+    { name: 'October Half Term', start: '2027-10-22', end: '2027-10-31', resumes: 'Monday 1 November 2027' },
+    { name: 'Christmas Break', start: '2027-12-17', end: '2028-01-02', resumes: 'January 2028' }
   ];
 
   const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
