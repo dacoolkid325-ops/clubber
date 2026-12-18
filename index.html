@@ -602,6 +602,9 @@
     if (c.start_time && c.end_time) return `${fmtClock(c.start_time)} - ${fmtClock(c.end_time)}`;
     return c.display_time || '';
   }
+  function yearRange(club) {
+    return club.min_year === club.max_year ? `Year ${club.min_year}` : `Years ${club.min_year}-${club.max_year}`;
+  }
   function getYearLabel(club) {
     return club.min_year === club.max_year ? `Yr ${club.min_year}` : `Yr ${club.min_year}-${club.max_year}`;
   }
@@ -874,6 +877,11 @@
     if (!club) return;
     const sessionDate = getSessionDateForDay(club.day_of_week);
     const existing = state.attendances.find(r => r.club_id === clubId && r.user_id === state.user.id && r.session_date === sessionDate);
+
+    if (!existing && !isEligible(club)) {
+      showToast(`${club.name} is for ${yearRange(club)} only`);
+      return;
+    }
 
     if (existing) {
       await sb.from('club_rsvps').delete().eq('id', existing.id);
@@ -1449,8 +1457,9 @@
     const sessionDate = getSessionDateForDay(club.day_of_week);
     const isGoing = state.attendances.some(r => r.club_id === clubId && r.user_id === state.user.id && r.session_date === sessionDate);
     const joinBtn = document.getElementById('modalJoinBtn');
-    joinBtn.textContent = isGoing ? 'Going. Click to leave' : 'Join club';
-    joinBtn.className = `btn full ${isGoing ? '' : 'primary'}`;
+    const blocked = !isGoing && !isEligible(club);
+    joinBtn.textContent = isGoing ? 'Going. Click to leave' : blocked ? `For ${yearRange(club)} only` : 'Join club';
+    joinBtn.className = `btn full ${isGoing || blocked ? '' : 'primary'}`;
     joinBtn.onclick = () => toggleJoin(clubId);
 
     const gcBtn = document.getElementById('modalClassroomBtn');
