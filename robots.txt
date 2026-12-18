@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dacoolkid325-ops.github.io/clubber/sitemap.xml
