@@ -1,0 +1,23 @@
+name: Ping IndexNow on Deploy
+
+on:
+  page_build:
+  workflow_dispatch:
+
+jobs:
+  indexnow:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Submit URLs to IndexNow
+        run: |
+          curl -f -s -S -X POST "https://api.indexnow.org/indexnow" \
+            -H "Content-Type: application/json; charset=utf-8" \
+            -d '{
+              "host": "dacoolkid325-ops.github.io",
+              "key": "88a859136f8a4cf194b384c7a8ac5abc",
+              "keyLocation": "https://dacoolkid325-ops.github.io/clubber/88a859136f8a4cf194b384c7a8ac5abc.txt",
+              "urlList": [
+                "https://dacoolkid325-ops.github.io/clubber/",
+                "https://dacoolkid325-ops.github.io/clubber/privacy.html"
+              ]
+            }'
