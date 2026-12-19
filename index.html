@@ -634,14 +634,25 @@
   }
   const inkFor = hex => (lum(hex) > 0.3 ? '#161B22' : '#FFFFFF');
 
+  // WCAG contrast ratio between two hex colours (1 to 21)
+  const MIN_CONTRAST = 3;
+  function contrastRatio(a, b) {
+    const la = lum(a), lb = lum(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+  const customReadable = c => contrastRatio(c.bg, c.text) >= MIN_CONTRAST;
+
   function applyAppearance() {
     const root = document.documentElement;
     const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const theme = settings.theme === 'system' ? (systemDark ? 'dark' : 'light') : settings.theme;
+    // safeguard: a saved custom theme that is unreadable falls back to the system theme
+    const unreadableCustom = settings.theme === 'custom' && !customReadable(settings.custom);
+    const effective = unreadableCustom ? 'system' : settings.theme;
+    const theme = effective === 'system' ? (systemDark ? 'dark' : 'light') : effective;
     root.dataset.theme = theme;
     ['--bg', '--surface', '--text'].forEach(p => root.style.removeProperty(p));
     let dark = theme === 'dark' || theme === 'space';
-    if (settings.theme === 'custom') {
+    if (effective === 'custom') {
       root.style.setProperty('--bg', settings.custom.bg);
       root.style.setProperty('--surface', settings.custom.surface);
       root.style.setProperty('--text', settings.custom.text);
@@ -655,13 +666,24 @@
   }
 
   function setSetting(key, value) {
+    if (key === 'theme' && value === 'custom' && !customReadable(settings.custom)) {
+      showToast('Custom colours are too hard to read. Change the background or text colour first');
+      return;
+    }
     settings[key] = value;
     saveSettings();
     applyAppearance();
     renderApp();
   }
-  function setCustom(key, value) {
-    settings.custom[key] = value;
+  function setCustom(key, value, el) {
+    const next = { ...settings.custom, [key]: value };
+    if (!customReadable(next)) {
+      // block the change and snap the picker back so the UI can't become unreadable
+      if (el) el.value = settings.custom[key];
+      showToast(`Text and background are too similar (contrast ${contrastRatio(next.bg, next.text).toFixed(1)}:1, needs ${MIN_CONTRAST}:1)`);
+      return;
+    }
+    settings.custom = next;
     settings.theme = 'custom';
     saveSettings();
     applyAppearance();
@@ -887,13 +909,20 @@
   }
 
   async function signOut() {
-    state.realtimeChannels.forEach(ch => sb.removeChannel(ch));
+    await teardownRealtime();
     await sb.auth.signOut();
     try { localStorage.removeItem('jhgs_snapshot'); } catch {}
     location.reload();
   }
 
+  let handlingSession = false;
   async function handleSession(session) {
+    if (handlingSession) return;
+    handlingSession = true;
+    try { await handleSessionInner(session); } finally { handlingSession = false; }
+  }
+
+  async function handleSessionInner(session) {
     if (!navigator.onLine && !state.user && loadSnapshot()) return startOffline();
     if (!session?.user) {
       document.getElementById('authGate').classList.remove('hidden');
@@ -919,7 +948,7 @@
     await loadProfile();
     await Promise.all([loadClubs(), loadAttendances(), loadNotices()]);
     if (isAdmin()) await loadSubmissions();
-    setupRealtime();
+    await setupRealtime();
     await initNotifications();
     startReminderScheduler();
     saveSnapshot();
@@ -988,23 +1017,43 @@
     badge.classList.toggle('hidden', pending === 0);
   }
 
-  function setupRealtime() {
+  let realtimeSetupId = 0;
+
+  async function teardownRealtime() {
+    realtimeSetupId++; // cancels any setup still in flight
+    const mine = state.realtimeChannels;
+    state.realtimeChannels = [];
+    // also clear any stray channel on these topics (supabase-js reuses a channel by topic,
+    // which is what triggers "cannot add postgres_changes callbacks ... after subscribe()")
+    const stray = (sb.getChannels ? sb.getChannels() : []).filter(c => /club_rsvps|live_notices/.test(c.topic));
+    await Promise.all([...new Set([...mine, ...stray])].map(ch => sb.removeChannel(ch).catch(() => {})));
+  }
+
+  async function setupRealtime() {
+    await teardownRealtime();
+    const id = realtimeSetupId;
+
+    // all .on() listeners are attached before .subscribe()
     const attChannel = sb.channel('public:club_rsvps')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'club_rsvps' }, async () => {
         await loadAttendances();
         renderApp();
         if (state.activeModalClubId) renderModalAttendees(state.activeModalClubId);
-      })
-      .subscribe();
+      });
 
     const noticeChannel = sb.channel('public:live_notices')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'live_notices' }, async (payload) => {
         await loadNotices();
         if (state.notificationsEnabled) await pushNotification(payload.new.title, payload.new.message);
-      })
-      .subscribe();
+      });
 
+    if (id !== realtimeSetupId) { // a newer setup or teardown ran while we were waiting
+      sb.removeChannel(attChannel); sb.removeChannel(noticeChannel);
+      return;
+    }
     state.realtimeChannels.push(attChannel, noticeChannel);
+    attChannel.subscribe();
+    noticeChannel.subscribe();
   }
 
   async function toggleJoin(clubId, event) {
@@ -1602,9 +1651,9 @@
 
     const custom = settings.theme === 'custom' ? `
       <div class="pickers">
-        <label class="picker"><input type="color" value="${settings.custom.bg}" oninput="setCustom('bg', this.value)"> Background</label>
-        <label class="picker"><input type="color" value="${settings.custom.surface}" oninput="setCustom('surface', this.value)"> Cards</label>
-        <label class="picker"><input type="color" value="${settings.custom.text}" oninput="setCustom('text', this.value)"> Text</label>
+        <label class="picker"><input type="color" value="${settings.custom.bg}" oninput="setCustom('bg', this.value, this)"> Background</label>
+        <label class="picker"><input type="color" value="${settings.custom.surface}" oninput="setCustom('surface', this.value, this)"> Cards</label>
+        <label class="picker"><input type="color" value="${settings.custom.text}" oninput="setCustom('text', this.value, this)"> Text</label>
       </div>` : '';
 
     const swatches = ACCENTS.map(([name, hex]) =>
@@ -2420,9 +2469,13 @@
     try {
       const t = String(text).trim();
       const o = JSON.parse(t.startsWith('JHGS-THEME:') ? unb64url(t.slice(11)) : t);
-      const ok = o && THEME_KEYS.includes(o.theme) && HEX.test(o.accent) && o.custom
+      const ok = o && o.v === 1 && THEME_KEYS.includes(o.theme) && HEX.test(o.accent) && o.custom
         && HEX.test(o.custom.bg) && HEX.test(o.custom.surface) && HEX.test(o.custom.text);
       if (!ok) throw new Error('bad theme');
+      if (!customReadable(o.custom)) {
+        showToast(`Theme rejected: text and background contrast is too low (${contrastRatio(o.custom.bg, o.custom.text).toFixed(1)}:1, needs ${MIN_CONTRAST}:1)`);
+        return;
+      }
       settings.theme = o.theme;
       settings.accent = o.accent;
       settings.custom = { bg: o.custom.bg, surface: o.custom.surface, text: o.custom.text };
