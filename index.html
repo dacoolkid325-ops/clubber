@@ -409,6 +409,7 @@
       <button class="nav-btn" data-nav="trending" onclick="setView('trending')">Trending</button>
       <button class="nav-btn" data-nav="myclubs" onclick="setView('myclubs')">My clubs <span id="myClubsBadge" class="count">0</span></button>
       <button class="nav-btn" data-nav="free" onclick="setView('free')">Free slots</button>
+      <button class="nav-btn" data-nav="profiles" onclick="setView('profiles')">Profiles</button>
       <button class="nav-btn" data-nav="settings" onclick="setView('settings')">Settings</button>
       <button class="nav-btn hidden" id="adminNavBtn" data-nav="admin" onclick="setView('admin')">Admin <span id="pendingBadge" class="count alert hidden">0</span></button>
     </nav>
@@ -697,7 +698,8 @@
     realtimeChannels: [],
     starred: new Set(),
     starredInfo: {},
-    friendsOnly: false
+    friendsOnly: false,
+    allProfiles: null
   };
 
   /* ---------- helpers ---------- */
@@ -1033,6 +1035,7 @@
   /* ---------- starred friends ---------- */
   const starKey = () => `jhgs_starred_${state.user?.id}`;
   const starInfoKey = () => `jhgs_starred_info_${state.user?.id}`;
+  const starDirtyKey = () => `jhgs_starred_dirty_${state.user?.id}`;
   const isStarred = id => state.starred.has(id);
   const firstName = n => String(n || 'Friend').trim().split(/\s+/)[0];
 
@@ -1048,11 +1051,26 @@
     let ids = local;
     if (!state.offline) {
       const { data, error } = await sb.from('starred_friends').select('friend_id');
-      if (!error && data) {
+      if (error) {
+        console.warn('starred_friends read failed:', error);
+        showToast(`Stars are only saved on this device: ${error.message}`);
+      } else if (data) {
         const server = data.map(r => r.friend_id);
-        if (!server.length && local.length) {
-          // stars made before the table existed: push them up once
-          await sb.from('starred_friends').upsert(local.map(f => ({ user_id: state.user.id, friend_id: f })), { onConflict: 'user_id,friend_id' });
+        const dirty = lsGet(starDirtyKey()) === '1';
+        if (dirty || (!server.length && local.length)) {
+          // this device has stars the server doesn't (made offline, or before the table existed): push them up
+          const add = local.filter(f => f !== state.user.id && !server.includes(f));
+          const del = dirty ? server.filter(f => !local.includes(f)) : [];
+          let ok = true;
+          if (add.length) {
+            const r = await sb.from('starred_friends').upsert(add.map(f => ({ user_id: state.user.id, friend_id: f })), { onConflict: 'user_id,friend_id', ignoreDuplicates: true });
+            if (r.error) { ok = false; console.warn('starred_friends push failed:', r.error); showToast(`Could not save stars: ${r.error.message}`); }
+          }
+          if (ok && del.length) {
+            const r = await sb.from('starred_friends').delete().eq('user_id', state.user.id).in('friend_id', del);
+            if (r.error) { ok = false; console.warn(r.error); }
+          }
+          if (ok) { try { localStorage.removeItem(starDirtyKey()); } catch {} } else { lsSet(starDirtyKey(), '1'); }
         } else {
           ids = server;
         }
@@ -1104,9 +1122,13 @@
     if (state.offline) return;
     const starred = state.starred.has(id);
     const { error } = starred
-      ? await sb.from('starred_friends').upsert({ user_id: state.user.id, friend_id: id }, { onConflict: 'user_id,friend_id' })
+      ? await sb.from('starred_friends').upsert({ user_id: state.user.id, friend_id: id }, { onConflict: 'user_id,friend_id', ignoreDuplicates: true })
       : await sb.from('starred_friends').delete().eq('user_id', state.user.id).eq('friend_id', id);
-    if (error) console.warn('Could not sync starred friends (saved on this device only):', error.message);
+    if (error) {
+      console.warn('Could not sync starred friends:', error);
+      lsSet(starDirtyKey(), '1');
+      showToast(`Saved on this device only: ${error.message}`);
+    }
   }
 
   function friendsGoing(club) {
@@ -1164,6 +1186,52 @@
         <div style="flex:1;min-width:0"><div class="nm">${esc(name)}</div><div class="yr">${i.year_group ? `Year ${i.year_group}` : ''}</div></div>
         <button class="star on" title="Unstar" onclick="toggleStar('${esc(id)}', event)">&#9733;</button></div>`;
     }).join('')}</div>`;
+  }
+
+  /* ---------- profiles ---------- */
+  async function loadAllProfiles() {
+    const { data, error } = await sb.from('profiles').select('id, full_name, avatar_url, year_group, role').order('full_name');
+    if (error) { console.warn('profiles read failed:', error); showToast(`Could not load profiles: ${error.message}`); }
+    state.allProfiles = error ? (state.allProfiles || []) : (data || []);
+    state.allProfiles.forEach(p => { if (state.starred.has(p.id)) state.starredInfo[p.id] = { full_name: p.full_name, avatar_url: p.avatar_url, year_group: p.year_group }; });
+    saveStarredLocal();
+    if (state.currentView === 'profiles') renderApp();
+  }
+
+  function renderProfiles(main) {
+    if (!state.allProfiles) {
+      main.innerHTML = '<div class="page-head"><div><h1>Profiles</h1><p>Loading</p></div></div>';
+      return;
+    }
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    let list = state.allProfiles.filter(p => !q || String(p.full_name || '').toLowerCase().includes(q) || (q.match(/^(year\s*)?\d+$/) && String(p.year_group) === q.replace(/\D/g, '')));
+    if (state.friendsOnly) list = list.filter(p => state.starred.has(p.id));
+    list = [...list].sort((a, b) => Number(isStarred(b.id)) - Number(isStarred(a.id)) || String(a.full_name || '').localeCompare(String(b.full_name || '')));
+
+    const going = {};
+    state.attendances.forEach(r => {
+      const c = state.clubs.find(x => x.id === r.club_id);
+      if (c && r.session_date === getSessionDateForDay(c.day_of_week)) (going[r.user_id] = going[r.user_id] || new Set()).add(c.name);
+    });
+
+    const card = p => {
+      const name = p.full_name || 'JHGS student';
+      const src = p.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0F2439&color=C59B27`;
+      const clubs = [...(going[p.id] || [])];
+      const me = p.id === state.user.id;
+      return `<article class="card" style="cursor:default">
+        <div class="person" style="border:0;padding:0">
+          <img src="${esc(src)}" alt="" referrerpolicy="no-referrer" style="width:40px;height:40px" />
+          <div style="flex:1;min-width:0"><div class="nm">${esc(name)}${me ? ' (you)' : ''}</div><div class="yr">${p.year_group ? `Year ${p.year_group}` : 'Staff'}</div></div>
+          ${me ? '' : `<button class="star ${isStarred(p.id) ? 'on' : ''}" title="${isStarred(p.id) ? 'Unstar' : 'Star'}" onclick="toggleStar('${esc(p.id)}', event)">${isStarred(p.id) ? '\u2605' : '\u2606'}</button>`}
+        </div>
+        <p class="club-desc" style="-webkit-line-clamp:3;line-clamp:3">${clubs.length ? 'Going: ' + esc(clubs.join(', ')) : 'Not going to any clubs yet'}</p>
+      </article>`;
+    };
+
+    main.innerHTML = `
+      <div class="page-head"><div><h1>Profiles</h1><p>${list.length} ${list.length === 1 ? 'person' : 'people'}${state.friendsOnly ? ' (starred only)' : ''}</p></div></div>
+      ${list.length ? `<div class="cards">${list.map(card).join('')}</div>` : '<div class="empty box">No one found.</div>'}`;
   }
 
   /* ---------- notifications ---------- */
@@ -1256,6 +1324,7 @@
   function setView(view) {
     if (view === 'admin' && !isAdmin()) view = 'timetable';
     state.currentView = view;
+    if (view === 'profiles') loadAllProfiles();
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.nav === view));
     document.getElementById('adminNavBtn').classList.toggle('hidden', !isAdmin());
     toggleSidebar(false);
@@ -1703,6 +1772,7 @@
     }
     if (view === 'settings') return renderSettings(main);
     if (view === 'free') return renderFree(main);
+    if (view === 'profiles') return renderProfiles(main);
 
     const clubs = getFilteredClubs();
     if (state.currentView === 'trending') renderTrending(main, clubs);
