@@ -1419,6 +1419,7 @@
         ${block('Card size', '', seg('density', [['comfortable', 'Comfortable'], ['compact', 'Compact']]))}
         ${block('Descriptions', '', seg('showDescriptions', [[true, 'Show'], [false, 'Hide']]))}
         ${block('Reminders', '', `<div class="seg"><button class="opt ${on ? 'on' : ''}" onclick="toggleNotifications()">${esc(notifStatusText())}</button></div>`)}
+        ${block('Export', '', `<div class="seg"><button class="opt" onclick="exportTimetablePng()">Export timetable as PNG</button></div>`)}
         ${block('Reset', '', `<button class="btn sm" onclick="resetSettings()">Reset</button>`)}
       </div>`;
   }
@@ -1897,6 +1898,108 @@
     const c = getComputedStyle(el).color;
     el.remove();
     return c;
+  }
+
+  async function exportTimetablePng() {
+    const clubs = state.clubs.filter(c => !yearHidden() || isEligible(c));
+    if (!clubs.length) return showToast('No clubs to export');
+    try { await document.fonts.ready; } catch {}
+
+    const C = {
+      bg: cssColor('--bg'),
+      surface: cssColor('--surface'),
+      surface2: cssColor('--surface2'),
+      text: cssColor('--text'),
+      muted: cssColor('--muted'),
+      border: cssColor('--border'),
+      accent: cssColor('--accent')
+    };
+    const days = orderedDays();
+    const slotLabels = { 'Before School': 'Before school', 'Lunchtime': 'Lunchtime', 'After School': 'After school' };
+    const slots = [...SLOTS, ...clubs.map(c => c.time_slot).filter(s => s && !SLOTS.includes(s)).filter((v, i, a) => a.indexOf(v) === i)];
+
+    const UI = '"Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif';
+    const HEAD = '"Newsreader", Georgia, serif';
+    const W = 1600, pad = 44, slotColW = 152, gap = 10, headH = 44;
+    const colW = (W - pad * 2 - slotColW - gap * days.length) / days.length;
+    const rowH = slots.map(slot => {
+      const most = Math.max(1, ...days.map(d => clubs.filter(c => c.day_of_week === d && c.time_slot === slot).length));
+      return 26 + most * 70;
+    });
+    const topH = 132, footH = 56;
+    const H = topH + headH + gap + rowH.reduce((a, b) => a + b + gap, 0) + footH;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W * 2; canvas.height = H * 2;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(2, 2);
+
+    const rr = (x, y, w, h, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
+    const fit = (text, maxW) => {
+      if (ctx.measureText(text).width <= maxW) return text;
+      let t = text;
+      while (t.length > 1 && ctx.measureText(t + '\u2026').width > maxW) t = t.slice(0, -1);
+      return t + '\u2026';
+    };
+
+    ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = C.text; ctx.font = `500 46px ${HEAD}`;
+    ctx.fillText('JHGS Clubs Timetable', pad, 76);
+    ctx.fillStyle = C.muted; ctx.font = `400 19px ${UI}`;
+    const scope = yearHidden() && state.profile?.year_group ? `Year ${state.profile.year_group} · ` : '';
+    ctx.fillText(`${scope}${clubs.length} ${clubs.length === 1 ? 'club' : 'clubs'}`, pad, 108);
+    ctx.fillStyle = C.accent; ctx.fillRect(pad, 120, W - pad * 2, 3);
+
+    const x0 = pad + slotColW + gap;
+    let y = topH;
+    rr(pad, y, slotColW, headH, 6); ctx.fillStyle = C.surface2; ctx.fill();
+    ctx.strokeStyle = C.border; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = C.muted; ctx.font = `600 16px ${UI}`;
+    ctx.fillText('Slot', pad + 14, y + 28);
+
+    days.forEach((d, j) => {
+      const x = x0 + j * (colW + gap);
+      rr(x, y, colW, headH, 6); ctx.fillStyle = C.surface2; ctx.fill();
+      ctx.strokeStyle = C.border; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = C.text; ctx.font = `600 17px ${UI}`;
+      ctx.fillText(d, x + 12, y + 28);
+    });
+    y += headH + gap;
+
+    const myIds = new Set(myJoinedClubs().map(c => c.id));
+    slots.forEach((slot, i) => {
+      rr(pad, y, slotColW, rowH[i], 6); ctx.fillStyle = C.surface2; ctx.fill();
+      ctx.strokeStyle = C.border; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = C.muted; ctx.font = `600 16px ${UI}`;
+      ctx.fillText(slotLabels[slot] || slot, pad + 14, y + 32);
+
+      days.forEach((d, j) => {
+        const x = x0 + j * (colW + gap);
+        rr(x, y, colW, rowH[i], 6); ctx.fillStyle = C.surface; ctx.fill();
+        ctx.strokeStyle = C.border; ctx.lineWidth = 1; ctx.stroke();
+        const items = sortClubs(clubs.filter(c => c.day_of_week === d && c.time_slot === slot));
+        items.forEach((c, k) => {
+          const cy = y + 10 + k * 70;
+          if (myIds.has(c.id)) { ctx.fillStyle = C.accent; ctx.fillRect(x + 8, cy, 4, 58); }
+          ctx.fillStyle = C.text; ctx.font = `600 16px ${UI}`;
+          ctx.fillText(fit(c.name, colW - 26), x + 18, cy + 19);
+          ctx.fillStyle = C.muted; ctx.font = `400 14px ${UI}`;
+          ctx.fillText(fit(`${fmtClock(c.start_time)} - ${fmtClock(c.end_time)}`, colW - 26), x + 18, cy + 38);
+          ctx.fillText(fit(`Room ${c.room} · ${getYearLabel(c)}`, colW - 26), x + 18, cy + 56);
+        });
+      });
+      y += rowH[i] + gap;
+    });
+
+    ctx.fillStyle = C.muted; ctx.font = `400 15px ${UI}`;
+    ctx.fillText('John Hampden Grammar School · JHGS Clubs', pad, H - 22);
+
+    canvas.toBlob(blob => {
+      if (!blob) return showToast('Could not export timetable');
+      downloadBlob('jhgs-timetable.png', blob);
+      showToast('Timetable PNG saved');
+    }, 'image/png');
   }
 
   async function saveScheduleImage() {
