@@ -1419,7 +1419,7 @@
         ${block('Card size', '', seg('density', [['comfortable', 'Comfortable'], ['compact', 'Compact']]))}
         ${block('Descriptions', '', seg('showDescriptions', [[true, 'Show'], [false, 'Hide']]))}
         ${block('Reminders', '', `<div class="seg"><button class="opt ${on ? 'on' : ''}" onclick="toggleNotifications()">${esc(notifStatusText())}</button></div>`)}
-        ${block('Export', '', `<div class="seg"><button class="opt" onclick="exportTimetablePng()">Export timetable as PNG</button></div>`)}
+        ${block('Export', '', `<div class="seg"><button class="opt" onclick="exportFullTimetablePng()">Export FULL timetable</button><button class="opt" onclick="exportYourTimetablePng()">Export YOUR timetable</button></div>`)}
         ${block('Reset', '', `<button class="btn sm" onclick="resetSettings()">Reset</button>`)}
       </div>`;
   }
@@ -1900,8 +1900,7 @@
     return c;
   }
 
-  async function exportTimetablePng() {
-    const clubs = state.clubs.filter(c => !yearHidden() || isEligible(c));
+  async function renderTimetableTablePng(clubs, title, subtitle, fileName, highlightJoined = true) {
     if (!clubs.length) return showToast('No clubs to export');
     try { await document.fonts.ready; } catch {}
 
@@ -1945,10 +1944,9 @@
     ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = C.text; ctx.font = `500 46px ${HEAD}`;
-    ctx.fillText('JHGS Clubs Timetable', pad, 76);
+    ctx.fillText(title, pad, 76);
     ctx.fillStyle = C.muted; ctx.font = `400 19px ${UI}`;
-    const scope = yearHidden() && state.profile?.year_group ? `Year ${state.profile.year_group} · ` : '';
-    ctx.fillText(`${scope}${clubs.length} ${clubs.length === 1 ? 'club' : 'clubs'}`, pad, 108);
+    ctx.fillText(subtitle, pad, 108);
     ctx.fillStyle = C.accent; ctx.fillRect(pad, 120, W - pad * 2, 3);
 
     const x0 = pad + slotColW + gap;
@@ -1981,7 +1979,7 @@
         const items = sortClubs(clubs.filter(c => c.day_of_week === d && c.time_slot === slot));
         items.forEach((c, k) => {
           const cy = y + 10 + k * 70;
-          if (myIds.has(c.id)) { ctx.fillStyle = C.accent; ctx.fillRect(x + 8, cy, 4, 58); }
+          if (highlightJoined && myIds.has(c.id)) { ctx.fillStyle = C.accent; ctx.fillRect(x + 8, cy, 4, 58); }
           ctx.fillStyle = C.text; ctx.font = `600 16px ${UI}`;
           ctx.fillText(fit(c.name, colW - 26), x + 18, cy + 19);
           ctx.fillStyle = C.muted; ctx.font = `400 14px ${UI}`;
@@ -1997,9 +1995,33 @@
 
     canvas.toBlob(blob => {
       if (!blob) return showToast('Could not export timetable');
-      downloadBlob('jhgs-timetable.png', blob);
+      downloadBlob(fileName, blob);
       showToast('Timetable PNG saved');
     }, 'image/png');
+  }
+
+  async function exportFullTimetablePng() {
+    const clubs = state.clubs;
+    await renderTimetableTablePng(
+      clubs,
+      'JHGS Clubs — Full Timetable',
+      `${clubs.length} ${clubs.length === 1 ? 'club' : 'clubs'} (all years)`,
+      'jhgs-full-timetable.png',
+      true
+    );
+  }
+
+  async function exportYourTimetablePng() {
+    const joined = myJoinedClubs();
+    if (!joined.length) return showToast('Join a club first');
+    const first = (state.profile?.full_name || '').split(' ')[0];
+    await renderTimetableTablePng(
+      joined,
+      first ? `${first}'s Timetable` : 'Your Timetable',
+      `${joined.length} ${joined.length === 1 ? 'club' : 'clubs'}`,
+      'jhgs-your-timetable.png',
+      false
+    );
   }
 
   async function saveScheduleImage() {
