@@ -1419,7 +1419,7 @@
         ${block('Card size', '', seg('density', [['comfortable', 'Comfortable'], ['compact', 'Compact']]))}
         ${block('Descriptions', '', seg('showDescriptions', [[true, 'Show'], [false, 'Hide']]))}
         ${block('Reminders', '', `<div class="seg"><button class="opt ${on ? 'on' : ''}" onclick="toggleNotifications()">${esc(notifStatusText())}</button></div>`)}
-        ${block('Export', '', `<div class="seg"><button class="opt" onclick="exportFullTimetablePng()">Export FULL timetable</button><button class="opt" onclick="exportYourTimetablePng()">Export YOUR timetable</button></div>`)}
+        ${block('Export', '', `<div class="seg"><button class="opt" onclick="exportFullTimetablePng()">Export full timetable</button><button class="opt" onclick="exportYourTimetablePng()">Export your timetable</button></div>`)}
         ${block('Reset', '', `<button class="btn sm" onclick="resetSettings()">Reset</button>`)}
       </div>`;
   }
