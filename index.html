@@ -482,6 +482,7 @@
           <button id="modalClassroomBtn" class="btn"></button>
           <a id="modalGcalLink" class="btn" target="_blank" rel="noopener"></a>
         </div>
+        <button type="button" id="modalIcsBtn" class="link" style="align-self:flex-start">Download as .ics</button>
       </div>
       <div>
         <div class="people-head"><h3>People going</h3><span id="modalAttendeeCount">0 going</span></div>
@@ -1600,6 +1601,9 @@
     cal.innerHTML = `${logoImg(GCAL_LOGO)} Google Calendar`;
     cal.href = buildGoogleCalUrl(club);
 
+    const icsBtn = document.getElementById('modalIcsBtn');
+    icsBtn.onclick = () => downloadClubIcs(clubId);
+
     renderModalAttendees(clubId);
     document.getElementById('clubModal').classList.add('open');
   }
@@ -1835,9 +1839,7 @@
   }
   const icsStamp = (iso, t) => iso.replace(/-/g, '') + 'T' + String(t).replace(':', '').slice(0, 4) + '00';
 
-  function exportIcs() {
-    const joined = myJoinedClubs();
-    if (!joined.length) return showToast('Join a club first');
+  function buildIcsCalendar(clubs, calName) {
     const today = ukNow().date;
     const summer = SCHOOL_BREAKS.filter(b => b.name === 'Summer Holiday' && b.start > today).sort((a, b) => a.start.localeCompare(b.start))[0];
     const until = summer ? addDaysIso(summer.start, -1) : addDaysIso(today, 365);
@@ -1845,13 +1847,13 @@
 
     const lines = [
       'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//JHGS Clubs//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-      'X-WR-CALNAME:JHGS clubs', 'X-WR-TIMEZONE:Europe/London',
+      `X-WR-CALNAME:${icsEscape(calName)}`, 'X-WR-TIMEZONE:Europe/London',
       'BEGIN:VTIMEZONE', 'TZID:Europe/London',
       'BEGIN:DAYLIGHT', 'TZOFFSETFROM:+0000', 'TZOFFSETTO:+0100', 'TZNAME:BST', 'DTSTART:19700329T010000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'END:DAYLIGHT',
       'BEGIN:STANDARD', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0000', 'TZNAME:GMT', 'DTSTART:19701025T020000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'END:STANDARD',
       'END:VTIMEZONE'
     ];
-    for (const c of joined) {
+    for (const c of clubs) {
       const start = getSessionDateForDay(c.day_of_week);
       if (start > until) continue;
       const skip = [];
@@ -1874,7 +1876,21 @@
       );
     }
     lines.push('END:VCALENDAR');
-    downloadBlob('jhgs-clubs.ics', new Blob([lines.map(icsFold).join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' }));
+    return new Blob([lines.map(icsFold).join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
+  }
+
+  function downloadClubIcs(clubId) {
+    const club = state.clubs.find(c => c.id === clubId);
+    if (!club) return;
+    const slug = club.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'club';
+    downloadBlob(`${slug}.ics`, buildIcsCalendar([club], `${club.name} (JHGS)`));
+    showToast('Calendar file saved');
+  }
+
+  function exportIcs() {
+    const joined = myJoinedClubs();
+    if (!joined.length) return showToast('Join a club first');
+    downloadBlob('jhgs-clubs.ics', buildIcsCalendar(joined, 'JHGS clubs'));
     showToast('Calendar file saved');
   }
 
