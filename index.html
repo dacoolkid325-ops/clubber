@@ -230,6 +230,12 @@
   .join.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 
   /* ---------- settings ---------- */
+  .club-badges { display: flex; align-items: center; gap: 6px; flex: none; }
+  .fpill { border: 0; font: inherit; font-size: 11.5px; font-weight: 600; line-height: 20px; padding: 0 7px; border-radius: 4px; background: var(--accent); color: var(--accent-ink); white-space: nowrap; }
+  .star { border: 0; background: none; padding: 2px 7px; font-size: 19px; line-height: 1; color: var(--muted); border-radius: 4px; }
+  .star:hover { color: var(--text); background: var(--surface2); }
+  .star.on { color: var(--accent); }
+  .fg small { display: block; font-size: 11.5px; margin-top: 2px; color: var(--muted); font-weight: 500; }
   .avs { display: flex; flex: none; }
   .av { position: relative; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--surface); background: var(--surface2); color: var(--muted); font-size: 10px; font-weight: 600; display: grid; place-items: center; margin-left: -7px; overflow: hidden; }
   .av:first-child { margin-left: 0; }
@@ -446,6 +452,7 @@
           <option value="Sports & Squads">Sports &amp; Squads</option>
           <option value="Wellbeing & Games">Wellbeing &amp; Games</option>
         </select>
+        <button id="friendsFilterBtn" class="opt" style="white-space:nowrap" onclick="toggleFriendsOnly()">&#9733; Friends going</button>
       </div>
     </header>
 
@@ -687,7 +694,10 @@
     notifiedKeys: new Set(),
     offline: false,
     swReg: null,
-    realtimeChannels: []
+    realtimeChannels: [],
+    starred: new Set(),
+    starredInfo: {},
+    friendsOnly: false
   };
 
   /* ---------- helpers ---------- */
@@ -928,6 +938,7 @@
       is_admin: false
     };
     state.profile.is_admin = state.profile.is_admin === true;
+    await initStarred();
 
     paintProfile();
   }
@@ -949,7 +960,7 @@
       .from('club_rsvps')
       .select('id, club_id, user_id, session_date, created_at, profiles(id, full_name, avatar_url, year_group, role)')
       .gte('session_date', new Date(Date.now() - 86400000).toISOString().split('T')[0]);
-    if (!error && data) { state.attendances = data; saveSnapshot(); }
+    if (!error && data) { state.attendances = data; rememberStarredInfo(); saveSnapshot(); }
   }
 
   async function loadNotices() {
@@ -1017,6 +1028,142 @@
     await loadAttendances();
     renderApp();
     if (state.activeModalClubId === clubId) openClubModal(clubId);
+  }
+
+  /* ---------- starred friends ---------- */
+  const starKey = () => `jhgs_starred_${state.user?.id}`;
+  const starInfoKey = () => `jhgs_starred_info_${state.user?.id}`;
+  const isStarred = id => state.starred.has(id);
+  const firstName = n => String(n || 'Friend').trim().split(/\s+/)[0];
+
+  function saveStarredLocal() {
+    lsSet(starKey(), JSON.stringify([...state.starred]));
+    lsSet(starInfoKey(), JSON.stringify(state.starredInfo));
+  }
+
+  async function initStarred() {
+    let local = [];
+    try { local = JSON.parse(lsGet(starKey()) || '[]'); if (!Array.isArray(local)) local = []; } catch { local = []; }
+    try { state.starredInfo = JSON.parse(lsGet(starInfoKey()) || '{}') || {}; } catch { state.starredInfo = {}; }
+    let ids = local;
+    if (!state.offline) {
+      const { data, error } = await sb.from('starred_friends').select('friend_id');
+      if (!error && data) {
+        const server = data.map(r => r.friend_id);
+        if (!server.length && local.length) {
+          // stars made before the table existed: push them up once
+          await sb.from('starred_friends').upsert(local.map(f => ({ user_id: state.user.id, friend_id: f })), { onConflict: 'user_id,friend_id' });
+        } else {
+          ids = server;
+        }
+      }
+    }
+    state.starred = new Set(ids.filter(x => typeof x === 'string' && x !== state.user.id));
+    saveStarredLocal();
+    if (!state.offline) await refreshStarredInfo();
+  }
+
+  async function refreshStarredInfo() {
+    const ids = [...state.starred];
+    if (!ids.length) return;
+    const { data } = await sb.from('profiles').select('id, full_name, avatar_url, year_group').in('id', ids);
+    (data || []).forEach(p => { state.starredInfo[p.id] = { full_name: p.full_name, avatar_url: p.avatar_url, year_group: p.year_group }; });
+    saveStarredLocal();
+  }
+
+  // keep names and avatars of starred people fresh from whatever we have already loaded
+  function rememberStarredInfo() {
+    if (!state.starred.size) return;
+    let changed = false;
+    state.attendances.forEach(r => {
+      const p = r.profiles;
+      if (p && state.starred.has(r.user_id) && p.full_name) {
+        state.starredInfo[r.user_id] = { full_name: p.full_name, avatar_url: p.avatar_url, year_group: p.year_group };
+        changed = true;
+      }
+    });
+    if (changed) saveStarredLocal();
+  }
+
+  async function toggleStar(id, event) {
+    if (event) event.stopPropagation();
+    if (!id || id === state.user.id) return;
+    const a = state.attendances.find(r => r.user_id === id && r.profiles);
+    const name = firstName(a?.profiles?.full_name || state.starredInfo[id]?.full_name);
+    if (state.starred.has(id)) {
+      state.starred.delete(id);
+      showToast(`Unstarred ${name}`);
+    } else {
+      state.starred.add(id);
+      if (a) state.starredInfo[id] = { full_name: a.profiles.full_name, avatar_url: a.profiles.avatar_url, year_group: a.profiles.year_group };
+      showToast(`Starred ${name}`);
+    }
+    saveStarredLocal();
+    renderApp();
+    if (state.activeModalClubId) renderModalAttendees(state.activeModalClubId);
+    if (state.offline) return;
+    const starred = state.starred.has(id);
+    const { error } = starred
+      ? await sb.from('starred_friends').upsert({ user_id: state.user.id, friend_id: id }, { onConflict: 'user_id,friend_id' })
+      : await sb.from('starred_friends').delete().eq('user_id', state.user.id).eq('friend_id', id);
+    if (error) console.warn('Could not sync starred friends (saved on this device only):', error.message);
+  }
+
+  function friendsGoing(club) {
+    return state.starred.size ? attendeesFor(club).filter(r => state.starred.has(r.user_id)) : [];
+  }
+  function friendNames(list) {
+    return list.map(r => firstName(r.profiles?.full_name || state.starredInfo[r.user_id]?.full_name)).join(', ');
+  }
+  function friendPill(club) {
+    const f = friendsGoing(club);
+    if (!f.length) return '';
+    return `<button class="fpill" title="${esc(friendNames(f))}" onclick="showFriendNames('${esc(club.id)}', event)">&#9733; ${f.length} ${f.length === 1 ? 'friend' : 'friends'}</button>`;
+  }
+  function showFriendNames(clubId, event) {
+    if (event) event.stopPropagation();
+    const club = state.clubs.find(c => c.id === clubId);
+    if (club) showToast(`Going: ${friendNames(friendsGoing(club))}`);
+  }
+  function toggleFriendsOnly() {
+    state.friendsOnly = !state.friendsOnly;
+    document.getElementById('friendsFilterBtn').classList.toggle('on', state.friendsOnly);
+    if (state.friendsOnly && !state.starred.size) showToast('Star people in a club\'s "People going" list first');
+    renderApp();
+  }
+
+  // free slots: how many starred friends have nothing on in that slot
+  function friendsFree(day, slot) {
+    if (!state.starred.size) return 0;
+    const date = getSessionDateForDay(day);
+    const busy = new Set();
+    state.attendances.forEach(r => {
+      if (!state.starred.has(r.user_id) || r.session_date !== date) return;
+      const c = state.clubs.find(x => x.id === r.club_id);
+      if (c && c.day_of_week === day && c.time_slot === slot) busy.add(r.user_id);
+    });
+    return state.starred.size - busy.size;
+  }
+  function friendNote(day, slot) {
+    const n = friendsFree(day, slot);
+    return n ? `<small>&#9733; ${n} ${n === 1 ? 'friend' : 'friends'} also free</small>` : '';
+  }
+  function friendLabel(day, slot) {
+    const n = friendsFree(day, slot);
+    return n ? ` &middot; &#9733; ${n} ${n === 1 ? 'friend' : 'friends'} also free` : '';
+  }
+
+  function starredListHtml() {
+    const ids = [...state.starred].sort((a, b) => (state.starredInfo[a]?.full_name || '').localeCompare(state.starredInfo[b]?.full_name || ''));
+    if (!ids.length) return `<p class="empty">No one starred yet. Tap the &#9734; next to a name in a club's "People going" list.</p>`;
+    return `<div class="people" style="max-height:none">${ids.map(id => {
+      const i = state.starredInfo[id] || {};
+      const name = i.full_name || 'JHGS student';
+      const src = i.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0F2439&color=C59B27`;
+      return `<div class="person"><img src="${esc(src)}" alt="" referrerpolicy="no-referrer" />
+        <div style="flex:1;min-width:0"><div class="nm">${esc(name)}</div><div class="yr">${i.year_group ? `Year ${i.year_group}` : ''}</div></div>
+        <button class="star on" title="Unstar" onclick="toggleStar('${esc(id)}', event)">&#9733;</button></div>`;
+    }).join('')}</div>`;
   }
 
   /* ---------- notifications ---------- */
@@ -1169,6 +1316,7 @@
       if (cat !== 'ALL' && club.category !== cat) return false;
       if (q && !clubMatchesSearch(club, q)) return false;
       if (yearHidden() && !isEligible(club)) return false;
+      if (state.friendsOnly && !friendsGoing(club).length) return false;
       if (state.currentView === 'myclubs') return state.attendances.some(r => r.club_id === club.id && r.user_id === state.user.id);
       return true;
     });
@@ -1204,7 +1352,7 @@
       <article class="card ${isGoing ? 'going' : ''} ${isEligible(club) ? '' : 'dim'}" onclick="openClubModal('${id}')">
         <div class="club-top">
           <h4>${esc(club.name)}</h4>
-          <span class="room">${esc(club.room)}</span>
+          <span class="club-badges">${friendPill(club)}<span class="room">${esc(club.room)}</span></span>
         </div>
         <div class="club-meta">
           ${opts.showDay ? `<span>${esc(club.day_of_week.slice(0, 3))}</span>` : ''}
@@ -1419,6 +1567,7 @@
         ${block('Card size', '', seg('density', [['comfortable', 'Comfortable'], ['compact', 'Compact']]))}
         ${block('Descriptions', '', seg('showDescriptions', [[true, 'Show'], [false, 'Hide']]))}
         ${block('Reminders', '', `<div class="seg"><button class="opt ${on ? 'on' : ''}" onclick="toggleNotifications()">${esc(notifStatusText())}</button></div>`)}
+        ${block('Starred friends', 'Only you can see this list.', starredListHtml())}
         ${block('Export', '', `<div class="seg"><button class="opt" onclick="exportFullTimetablePng()">Export full timetable</button><button class="opt" onclick="exportYourTimetablePng()">Export your timetable</button></div>`)}
         ${block('Reset', '', `<button class="btn sm" onclick="resetSettings()">Reset</button>`)}
       </div>`;
@@ -1609,14 +1758,16 @@
     const club = state.clubs.find(c => c.id === clubId);
     if (!club) return;
     const sessionDate = getSessionDateForDay(club.day_of_week);
-    const attendees = state.attendances.filter(r => r.club_id === clubId && r.session_date === sessionDate);
+    const attendees = state.attendances.filter(r => r.club_id === clubId && r.session_date === sessionDate)
+      .sort((a, b) => Number(isStarred(b.user_id)) - Number(isStarred(a.user_id)));
     document.getElementById('modalAttendeeCount').textContent = `${attendees.length} going`;
     document.getElementById('modalAttendeeList').innerHTML = attendees.map(a => {
       const p = a.profiles || {};
       const src = p.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.full_name || 'J')}&background=0F2439&color=C59B27`;
       return `<div class="person">
         <img src="${esc(src)}" alt="" />
-        <div><div class="nm">${esc(p.full_name || 'JHGS student')}</div><div class="yr">${p.year_group ? `Year ${p.year_group}` : 'Staff'}</div></div>
+        <div style="flex:1;min-width:0"><div class="nm">${esc(p.full_name || 'JHGS student')}</div><div class="yr">${p.year_group ? `Year ${p.year_group}` : 'Staff'}</div></div>
+        ${a.user_id !== state.user.id ? `<button class="star ${isStarred(a.user_id) ? 'on' : ''}" title="${isStarred(a.user_id) ? 'Unstar' : 'Star'}" onclick="toggleStar('${esc(a.user_id)}', event)">${isStarred(a.user_id) ? '\u2605' : '\u2606'}</button>` : ''}
       </div>`;
     }).join('') || '<p class="empty">No one yet.</p>';
   }
@@ -1793,8 +1944,8 @@
       const cells = SLOTS.map(slot => {
         const c = cell(day, slot);
         if (c.busy.length) return `<div class="fg busy">${c.busy.map(b => `<div>${esc(b.name)}</div>`).join('')}</div>`;
-        if (c.free.length) return `<button class="fg free" onclick="document.getElementById('${key(day, slot)}').scrollIntoView({ behavior: 'smooth', block: 'start' })">${c.free.length} ${c.free.length === 1 ? 'club' : 'clubs'}</button>`;
-        return '<div class="fg none">Nothing on</div>';
+        if (c.free.length) return `<button class="fg free" onclick="document.getElementById('${key(day, slot)}').scrollIntoView({ behavior: 'smooth', block: 'start' })">${c.free.length} ${c.free.length === 1 ? 'club' : 'clubs'}${friendNote(day, slot)}</button>`;
+        return `<div class="fg none">Nothing on${friendNote(day, slot)}</div>`;
       }).join('');
       return `<div class="fg day">${day}</div>${cells}`;
     }).join('');
@@ -1802,7 +1953,7 @@
     const sections = days.map(day => SLOTS.map(slot => {
       const f = cell(day, slot).free;
       if (!f.length) return '';
-      return `<section id="${key(day, slot)}" class="slot"><p class="slot-label">${day}, ${slot}</p><div class="cards">${sortClubs(f).map(c => renderClubCard(c)).join('')}</div></section>`;
+      return `<section id="${key(day, slot)}" class="slot"><p class="slot-label">${day}, ${slot}${friendLabel(day, slot)}</p><div class="cards">${sortClubs(f).map(c => renderClubCard(c)).join('')}</div></section>`;
     }).join('')).join('');
 
     main.innerHTML = `
@@ -2245,6 +2396,7 @@
     state.profile = s.profile;
     state.clubs = s.clubs;
     state.attendances = s.attendances || [];
+    initStarred();
     document.getElementById('authGate').classList.add('hidden');
     document.getElementById('appShell').classList.remove('hidden');
     paintProfile();
