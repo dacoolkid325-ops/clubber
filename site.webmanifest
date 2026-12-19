@@ -1,0 +1,18 @@
+{
+  "name": "JHGS Clubs",
+  "short_name": "JHGS Clubs",
+  "description": "Club timetable for John Hampden Grammar School",
+  "id": "../",
+  "start_url": "../",
+  "scope": "../",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0F2439",
+  "theme_color": "#C59B27",
+  "icons": [
+    { "src": "pwa-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "pwa-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "pwa-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "Icon-App-60x60@3x.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
