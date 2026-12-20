@@ -310,6 +310,8 @@
   .vote:hover { border-color: var(--muted); color: var(--text); }
   .vote.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   .sug-actions { display: flex; align-items: center; gap: 12px; }
+  #ncCustomWrap { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #ncCustomWrap.hidden { display: none !important; }
   .field-hint { display: block; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
   .rep-item { padding: 8px 0; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted); }
   .rep-item:first-of-type { border-top: 0; }
@@ -394,7 +396,7 @@
       </svg>
       Sign in with JHGS Google
     </button>
-    <p class="fine" style="text-align:center"><a href="privacy.html" style="color:inherit">Privacy Policy</a></p>
+    <p class="fine" style="text-align:center"><a href="privacy.html" style="color:inherit">Privacy Policy</a> &bull; <a href="https://github.com/dacoolkid325-ops/clubber/" target="_blank" rel="noopener" style="color:inherit">View on GitHub</a></p>
   </div>
 </div>
 
@@ -476,7 +478,7 @@
     </div>
 
     <main id="mainContent"></main>
-    <footer class="site-foot">JHGS Clubs &bull; <a href="privacy.html">Privacy Policy</a></footer>
+    <footer class="site-foot">JHGS Clubs &bull; <a href="privacy.html">Privacy Policy</a> &bull; <a href="https://github.com/dacoolkid325-ops/clubber/" target="_blank" rel="noopener">View on GitHub</a></footer>
   </div>
 </div>
 
@@ -548,7 +550,7 @@
         <div class="two">
           <div>
             <label class="lbl" for="subStart">Start time</label>
-            <input id="subStart" class="input" type="time" />
+            <input id="subStart" class="input" type="time" oninput="updateSlotHint()" />
           </div>
           <div>
             <label class="lbl" for="subEnd">End time</label>
@@ -556,6 +558,7 @@
           </div>
         </div>
         <small class="field-hint" style="margin-top:-6px">Fill in whichever has changed. You only need one.</small>
+        <small id="subSlotHint" class="field-hint" style="margin-top:-6px"></small>
       </div>
       <div>
         <label class="lbl" for="subDetails">Notes (optional)</label>
@@ -593,6 +596,26 @@
         <div>
           <label class="lbl" for="ncDay">Preferred day (optional)</label>
           <select id="ncDay" class="select"><option value="">No preference</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option></select>
+        </div>
+      </div>
+      <div>
+        <label class="lbl" for="ncTime">Time (optional)</label>
+        <select id="ncTime" class="select" onchange="updateNewClubTime()">
+          <option value="">No preference</option>
+          <option value="before_school">Before school</option>
+          <option value="lunchtime">Lunchtime</option>
+          <option value="after_school">After school</option>
+          <option value="custom">Custom time range</option>
+        </select>
+      </div>
+      <div id="ncCustomWrap" class="two hidden">
+        <div>
+          <label class="lbl" for="ncStart">Start time</label>
+          <input id="ncStart" class="input" type="time" />
+        </div>
+        <div>
+          <label class="lbl" for="ncEnd">End time</label>
+          <input id="ncEnd" class="input" type="time" />
         </div>
       </div>
       <div>
@@ -1989,6 +2012,10 @@
       if (sub.day_of_week && sub.day_of_week !== club.day_of_week) patch.day_of_week = sub.day_of_week;
       if (start && start !== String(club.start_time || '').slice(0, 5)) patch.start_time = start;
       if (end && end !== String(club.end_time || '').slice(0, 5)) patch.end_time = end;
+      if (patch.start_time) {
+        const slot = slotForTime(patch.start_time);
+        if (slot && slot !== club.time_slot) patch.time_slot = slot;
+      }
       if (!Object.keys(patch).length) return 'That report matches what the timetable already says. Dismiss it';
       const s = patch.start_time || String(club.start_time || '').slice(0, 5);
       const e = patch.end_time || String(club.end_time || '').slice(0, 5);
@@ -2126,6 +2153,26 @@
     document.getElementById('clubModal').classList.remove('open');
   }
 
+  /* ---------- time slot detection ---------- */
+  // before school: before 08:50, lunchtime: 13:40 to 14:30, after school: 15:00 onwards.
+  // Times in the gaps between those return null, so the club keeps its current slot.
+  function slotForTime(t) {
+    if (!t) return null;
+    const m = toMin(t);
+    if (m < 8 * 60 + 50) return 'Before School';
+    if (m >= 13 * 60 + 40 && m < 14 * 60 + 30) return 'Lunchtime';
+    if (m >= 15 * 60) return 'After School';
+    return null;
+  }
+
+  function updateSlotHint() {
+    const el = document.getElementById('subSlotHint');
+    if (!el) return;
+    const start = document.getElementById('subStart').value;
+    const slot = slotForTime(start);
+    el.textContent = !start ? '' : slot ? `This starts ${slot === 'Lunchtime' ? 'at' : slot === 'Before School' ? 'before school' : 'after school'}, so it will be listed under ${slot}.` : 'This start time is between slots, so the club keeps its current slot.';
+  }
+
   /* ---------- suggestions: codes, changes and cancellations ---------- */
   function selectedSubClub() {
     const id = document.getElementById('subClub').value;
@@ -2139,6 +2186,7 @@
     document.getElementById('subRoom').value = '';
     document.getElementById('subStart').value = '';
     document.getElementById('subEnd').value = '';
+    updateSlotHint();
     if (club) {
       document.getElementById('subDay').value = club.day_of_week;
       hint.textContent = `Now: ${club.day_of_week} ${clubTime(club)}, Room ${club.room}`;
@@ -2270,7 +2318,7 @@
             <h4>${esc(s.name)}</h4>
             <span class="club-badges"><span class="room">${esc(s.category)}</span></span>
           </div>
-          <div class="sug-by">Suggested by ${esc(by)}${!mine && p.year_group ? ` (Year ${esc(p.year_group)})` : ''} &middot; ${esc(dateShort(s.created_at))}${s.day_of_week ? ` &middot; ${esc(s.day_of_week)}s` : ''}</div>
+          <div class="sug-by">Suggested by ${esc(by)}${!mine && p.year_group ? ` (Year ${esc(p.year_group)})` : ''} &middot; ${esc(dateShort(s.created_at))}${s.day_of_week ? ` &middot; ${esc(s.day_of_week)}s` : ''}${timePrefLabel(s) ? ` &middot; ${esc(timePrefLabel(s))}` : ''}</div>
           ${s.description ? `<p class="club-desc">${esc(s.description)}</p>` : ''}
           ${isAdmin() && reps.length ? `<div class="chips" style="margin:0"><span class="chip">${reps.length} ${reps.length === 1 ? 'report' : 'reports'}</span></div>` : ''}
           <div class="sug-foot">
@@ -2297,9 +2345,26 @@
         : list.length ? `<div class="cards">${list.map(card).join('')}</div>` : '<div class="empty box">No suggestions yet. Be the first.</div>'}`;
   }
 
+  const TIME_PREFS = { before_school: 'Before school', lunchtime: 'Lunchtime', after_school: 'After school' };
+
+  function timePrefLabel(s) {
+    if (s.time_preference === 'custom' && s.start_time && s.end_time) {
+      return `${fmtClock(String(s.start_time).slice(0, 5))} - ${fmtClock(String(s.end_time).slice(0, 5))}`;
+    }
+    return TIME_PREFS[s.time_preference] || '';
+  }
+
+  function updateNewClubTime() {
+    const custom = document.getElementById('ncTime').value === 'custom';
+    document.getElementById('ncCustomWrap').classList.toggle('hidden', !custom);
+    document.getElementById('ncStart').required = custom;
+    document.getElementById('ncEnd').required = custom;
+  }
+
   function openNewClubModal() {
     if (state.offline) { showToast('You are offline'); return; }
     document.getElementById('newClubForm').reset();
+    updateNewClubTime();
     document.getElementById('newClubModal').classList.add('open');
   }
   function closeNewClubModal() {
@@ -2313,15 +2378,22 @@
     const category = document.getElementById('ncCategory').value;
     const day = document.getElementById('ncDay').value || null;
     const description = document.getElementById('ncDesc').value.trim() || null;
+    const timePref = document.getElementById('ncTime').value || null;
+    const start = timePref === 'custom' ? document.getElementById('ncStart').value : '';
+    const end = timePref === 'custom' ? document.getElementById('ncEnd').value : '';
 
     if (name.length < 3) { showToast('The club name needs at least 3 characters'); return; }
     if (!category) { showToast('Choose a category'); return; }
+    if (timePref === 'custom') {
+      if (!start || !end) { showToast('Enter a start and end time'); return; }
+      if (toMin(end) <= toMin(start)) { showToast('The end time must be after the start time'); return; }
+    }
     if (state.clubs.some(c => c.name.trim().toLowerCase() === name.toLowerCase())) { showToast(`${name} already exists. Find it in the timetable`); return; }
     if (state.suggestions.some(s => s.name.trim().toLowerCase() === name.toLowerCase())) { showToast(`${name} has already been suggested. Upvote it instead`); return; }
 
     btn.disabled = true;
     btn.textContent = 'Submitting';
-    const { error } = await sb.from('club_suggestions').insert({ suggested_by: state.user.id, name, category, description, day_of_week: day });
+    const { error } = await sb.from('club_suggestions').insert({ suggested_by: state.user.id, name, category, description, day_of_week: day, time_preference: timePref, start_time: start || null, end_time: end || null });
     btn.disabled = false;
     btn.textContent = 'Suggest club';
 
