@@ -302,6 +302,18 @@
   .sub-item .gc { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
   .sub-item .acts { display: flex; gap: 8px; padding-top: 4px; }
 
+  /* ---------- suggested clubs ---------- */
+  .sug-by { font-size: 12.5px; color: var(--muted); }
+  .sug-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: auto; padding-top: 9px; border-top: 1px solid var(--border); }
+  .votes { display: flex; align-items: center; gap: 6px; }
+  .vote { border: 1px solid var(--border); background: var(--surface2); border-radius: 4px; padding: 3px 10px; font-size: 12.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .vote:hover { border-color: var(--muted); color: var(--text); }
+  .vote.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .sug-actions { display: flex; align-items: center; gap: 12px; }
+  .field-hint { display: block; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+  .rep-item { padding: 8px 0; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted); }
+  .rep-item:first-of-type { border-top: 0; }
+
   /* ---------- modals ---------- */
   .overlay { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.55); }
   .overlay.open { display: flex; }
@@ -407,6 +419,7 @@
       <button class="nav-btn" data-nav="timetable" onclick="setView('timetable')">Timetable</button>
       <button class="nav-btn" data-nav="today" onclick="setView('today')">Today</button>
       <button class="nav-btn" data-nav="trending" onclick="setView('trending')">Trending</button>
+      <button class="nav-btn" data-nav="suggested" onclick="setView('suggested')">Suggested <span id="suggestedBadge" class="count">0</span></button>
       <button class="nav-btn" data-nav="myclubs" onclick="setView('myclubs')">My clubs <span id="myClubsBadge" class="count">0</span></button>
       <button class="nav-btn" data-nav="free" onclick="setView('free')">Free slots</button>
       <button class="nav-btn" data-nav="profiles" onclick="setView('profiles')">Profiles</button>
@@ -423,7 +436,7 @@
     </div>
 
     <div class="side-foot">
-      <button class="link" style="text-align:left;font-size:13px" onclick="openSubmissionModal()">Suggest a club or code</button>
+      <button class="link" style="text-align:left;font-size:13px" onclick="openSubmissionModal()">Suggest a code or report a change</button>
       <div class="profile">
         <img id="profileAvatar" src="" alt="" />
         <div class="who">
@@ -496,49 +509,122 @@
   </div>
 </div>
 
-<!-- SUGGEST DIALOG -->
+<!-- SUGGEST A CODE / REPORT A CHANGE DIALOG -->
 <div id="submissionModal" class="overlay" onclick="if(event.target===this) closeSubmissionModal()">
   <div class="dialog narrow">
     <div class="dlg-title">
-      <h2>Suggest a club or code</h2>
+      <h2>Suggest a code or report a change</h2>
       <button class="icon-btn" onclick="closeSubmissionModal()" aria-label="Close">&times;</button>
     </div>
     <form id="submissionForm" class="form" onsubmit="submitFeedback(event)">
       <div>
-        <label class="lbl">Type</label>
+        <label class="lbl" for="subType">What is this about?</label>
         <select id="subType" class="select" onchange="updateSubmissionFields()">
           <option value="class_code">Suggest a Google Classroom code</option>
-          <option value="new_club">Suggest a new club</option>
           <option value="room_change">Report a room or time change</option>
           <option value="cancellation">Report a cancellation</option>
         </select>
       </div>
       <div>
-        <label class="lbl">Club name</label>
-        <input id="subClubName" class="input" list="clubNameList" required autocomplete="off" placeholder="e.g. Python Club" />
-        <datalist id="clubNameList"></datalist>
+        <label class="lbl" for="subClub">Club</label>
+        <select id="subClub" class="select" required onchange="onSubClubChange()"></select>
+        <small id="subCurrent" class="field-hint"></small>
       </div>
       <div id="subCodeWrap">
-        <label class="lbl">Google Classroom code</label>
-        <input id="subClassCode" class="input" style="font-family:ui-monospace,Menlo,Consolas,monospace" placeholder="e.g. abc123d" />
+        <label class="lbl" for="subClassCode">Google Classroom code</label>
+        <input id="subClassCode" class="input" style="font-family:ui-monospace,Menlo,Consolas,monospace" maxlength="20" autocomplete="off" placeholder="e.g. abc123d" />
       </div>
-      <div id="subExtraWrap" class="form">
+      <div id="subChangeWrap" class="form">
         <div class="two">
           <div>
-            <label class="lbl">Day</label>
+            <label class="lbl" for="subDay">Day</label>
             <select id="subDay" class="select"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option></select>
           </div>
           <div>
-            <label class="lbl">Room</label>
-            <input id="subRoom" class="input" placeholder="e.g. CS1" />
+            <label class="lbl" for="subRoom">Room</label>
+            <input id="subRoom" class="input" maxlength="20" autocomplete="off" placeholder="e.g. CS1" />
           </div>
         </div>
-        <div>
-          <label class="lbl">Notes</label>
-          <textarea id="subDetails" class="input" rows="3" placeholder="Any extra details"></textarea>
+        <div class="two">
+          <div>
+            <label class="lbl" for="subStart">Start time</label>
+            <input id="subStart" class="input" type="time" />
+          </div>
+          <div>
+            <label class="lbl" for="subEnd">End time</label>
+            <input id="subEnd" class="input" type="time" />
+          </div>
         </div>
+        <small class="field-hint" style="margin-top:-6px">Fill in whichever has changed. You only need one.</small>
+      </div>
+      <div>
+        <label class="lbl" for="subDetails">Notes (optional)</label>
+        <textarea id="subDetails" class="input" rows="3" maxlength="500" placeholder="Any extra details"></textarea>
       </div>
       <button id="subSubmitBtn" type="submit" class="btn primary full">Submit</button>
+    </form>
+  </div>
+</div>
+
+<!-- SUGGEST A NEW CLUB DIALOG -->
+<div id="newClubModal" class="overlay" onclick="if(event.target===this) closeNewClubModal()">
+  <div class="dialog narrow">
+    <div class="dlg-title">
+      <h2>Suggest a new club</h2>
+      <button class="icon-btn" onclick="closeNewClubModal()" aria-label="Close">&times;</button>
+    </div>
+    <form id="newClubForm" class="form" onsubmit="submitNewClub(event)">
+      <div>
+        <label class="lbl" for="ncName">Club name</label>
+        <input id="ncName" class="input" required minlength="3" maxlength="60" autocomplete="off" placeholder="e.g. Chess Club" />
+      </div>
+      <div class="two">
+        <div>
+          <label class="lbl" for="ncCategory">Category</label>
+          <select id="ncCategory" class="select" required>
+            <option value="" disabled selected>Choose one</option>
+            <option value="STEM &amp; Computing">STEM &amp; Computing</option>
+            <option value="Societies &amp; Debate">Societies &amp; Debate</option>
+            <option value="Arts &amp; Music">Arts &amp; Music</option>
+            <option value="Sports &amp; Squads">Sports &amp; Squads</option>
+            <option value="Wellbeing &amp; Games">Wellbeing &amp; Games</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl" for="ncDay">Preferred day (optional)</label>
+          <select id="ncDay" class="select"><option value="">No preference</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option></select>
+        </div>
+      </div>
+      <div>
+        <label class="lbl" for="ncDesc">Description (optional)</label>
+        <textarea id="ncDesc" class="input" rows="4" maxlength="500" placeholder="What would the club do?"></textarea>
+      </div>
+      <button id="ncSubmitBtn" type="submit" class="btn primary full">Suggest club</button>
+    </form>
+  </div>
+</div>
+
+<!-- REPORT A SUGGESTION DIALOG -->
+<div id="reportModal" class="overlay" onclick="if(event.target===this) closeReportModal()">
+  <div class="dialog narrow">
+    <div class="dlg-title">
+      <h2>Report suggestion</h2>
+      <button class="icon-btn" onclick="closeReportModal()" aria-label="Close">&times;</button>
+    </div>
+    <form class="form" onsubmit="submitReport(event)">
+      <p id="reportWhat" class="muted"></p>
+      <div>
+        <label class="lbl" for="reportReason">Why are you reporting it?</label>
+        <select id="reportReason" class="select" required>
+          <option value="" disabled selected>Choose a reason</option>
+          <option>Inappropriate</option>
+          <option>Offensive or bullying</option>
+          <option>Spam or joke</option>
+          <option>Already exists</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <button id="reportSubmitBtn" type="submit" class="btn primary full">Report to admins</button>
     </form>
   </div>
 </div>
@@ -711,6 +797,13 @@
     attendances: [],
     notices: [],
     submissions: [],
+    suggestions: [],
+    myVotes: new Map(),
+    reports: [],
+    suggestionsError: null,
+    suggestSort: 'top',
+    reportingId: null,
+    voteBusy: false,
     currentView: 'timetable',
     activeModalClubId: null,
     notificationsEnabled: lsGet('jhgs_notif') === 'true',
@@ -846,7 +939,7 @@
     const code = getClassroomCode(club);
 
     if (!code) {
-      openSubmissionModal('class_code', club.name);
+      openSubmissionModal('class_code', club.id);
       showToast('No code yet. Add one');
       return;
     }
@@ -946,7 +1039,7 @@
     document.getElementById('appShell').classList.remove('hidden');
 
     await loadProfile();
-    await Promise.all([loadClubs(), loadAttendances(), loadNotices()]);
+    await Promise.all([loadClubs(), loadAttendances(), loadNotices(), loadSuggestions()]);
     if (isAdmin()) await loadSubmissions();
     await setupRealtime();
     await initNotifications();
@@ -1011,10 +1104,46 @@
       .select('*, profiles:submitted_by(full_name, year_group)')
       .order('created_at', { ascending: false });
     state.submissions = data || [];
-    const pending = state.submissions.filter(s => s.status === 'pending').length;
+    updateAdminBadge();
+  }
+
+  // admin badge = pending code/room/cancellation reports + suggestions that have been reported
+  function reportedSuggestionIds() {
+    return [...new Set(state.reports.map(r => r.suggestion_id))].filter(id => state.suggestions.some(s => s.id === id));
+  }
+  function updateAdminBadge() {
     const badge = document.getElementById('pendingBadge');
-    badge.textContent = pending;
-    badge.classList.toggle('hidden', pending === 0);
+    if (!badge) return;
+    const n = isAdmin() ? state.submissions.filter(s => s.status === 'pending').length + reportedSuggestionIds().length : 0;
+    badge.textContent = n;
+    badge.classList.toggle('hidden', n === 0);
+  }
+
+  async function loadSuggestions() {
+    if (state.offline) return;
+    try {
+      const [s, v, r] = await Promise.all([
+        sb.from('club_suggestions').select('*, profiles:suggested_by(full_name, avatar_url, year_group)').order('created_at', { ascending: false }),
+        sb.from('club_suggestion_votes').select('suggestion_id, vote'),
+        sb.from('club_suggestion_reports').select('id, suggestion_id, reported_by, reason, created_at, profiles:reported_by(full_name, year_group)')
+      ]);
+      if (s.error) {
+        console.warn('club_suggestions read failed:', s.error);
+        state.suggestionsError = s.error.message;
+        state.suggestions = [];
+      } else {
+        state.suggestionsError = null;
+        state.suggestions = s.data || [];
+      }
+      state.myVotes = new Map((v.data || []).map(x => [x.suggestion_id, x.vote]));
+      state.reports = r.data || [];
+    } catch (err) {
+      console.warn('loadSuggestions failed:', err);
+      state.suggestionsError = String(err && err.message || err);
+    }
+    const badge = document.getElementById('suggestedBadge');
+    if (badge) badge.textContent = state.suggestions.length;
+    updateAdminBadge();
   }
 
   let realtimeSetupId = 0;
@@ -1374,6 +1503,9 @@
     if (view === 'admin' && !isAdmin()) view = 'timetable';
     state.currentView = view;
     if (view === 'profiles') loadAllProfiles();
+    if (view === 'suggested') {
+      loadSuggestions().then(() => { if (state.currentView === 'suggested') renderApp(); });
+    }
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.nav === view));
     document.getElementById('adminNavBtn').classList.toggle('hidden', !isAdmin());
     toggleSidebar(false);
@@ -1692,28 +1824,51 @@
   }
 
   /* ---------- admin ---------- */
+  const SUB_LABELS = { class_code: 'Classroom code', room_change: 'Room or time change', cancellation: 'Cancellation', new_club: 'New club' };
+
+  function submissionSummary(s) {
+    if (s.submission_type === 'room_change') {
+      const bits = [];
+      if (s.day_of_week) bits.push(s.day_of_week);
+      if (s.room) bits.push(`Room ${s.room}`);
+      if (s.start_time || s.end_time) bits.push(`${s.start_time ? fmtClock(String(s.start_time).slice(0, 5)) : '?'} - ${s.end_time ? fmtClock(String(s.end_time).slice(0, 5)) : '?'}`);
+      return bits.join(' / ');
+    }
+    return '';
+  }
+
   function renderAdminQueue(main) {
     const pending = state.submissions.filter(s => s.status === 'pending');
     const clubOptions = [...state.clubs].sort((a, b) => a.name.localeCompare(b.name))
       .map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.day_of_week.slice(0, 3))})</option>`).join('');
 
+    const byS = {};
+    state.reports.forEach(r => { (byS[r.suggestion_id] = byS[r.suggestion_id] || []).push(r); });
+    const reported = Object.keys(byS)
+      .map(id => ({ s: state.suggestions.find(x => x.id === id), reps: byS[id] }))
+      .filter(x => x.s);
+
     main.innerHTML = `
       <div class="page-head"><div><h1>Admin</h1></div></div>
       <div class="admin-grid">
         <div class="panel">
-          <h2>Suggestions (${pending.length})</h2>
+          <h2>Reports and codes (${pending.length})</h2>
           <div class="stackv" style="max-height:30rem;overflow-y:auto">
-            ${pending.map(s => `
+            ${pending.map(s => {
+              const sum = submissionSummary(s);
+              return `
               <div class="sub-item">
-                <div class="top"><strong>${esc(s.club_name)}</strong><span class="chip">${esc(s.submission_type)}</span></div>
+                <div class="top"><strong>${esc(s.club_name)}</strong><span class="chip">${esc(SUB_LABELS[s.submission_type] || s.submission_type)}</span></div>
                 ${s.class_code ? `<div class="gc">${esc(s.class_code)}</div>` : ''}
-                <div>${esc(s.details)}</div>
-                <div class="muted" style="font-size:12px">${esc(s.day_of_week || '')}${s.room ? ` / ${esc(s.room)}` : ''} / ${esc(s.profiles?.full_name || 'Student')}</div>
+                ${sum ? `<div>${esc(sum)}</div>` : ''}
+                ${s.details ? `<div>${esc(s.details)}</div>` : ''}
+                <div class="muted" style="font-size:12px">From ${esc(s.profiles?.full_name || 'Student')}${s.profiles?.year_group ? ` (Year ${esc(s.profiles.year_group)})` : ''}</div>
                 <div class="acts">
                   <button class="btn primary sm" onclick="reviewSubmission('${esc(s.id)}', 'approved')">Approve</button>
                   <button class="btn sm" onclick="reviewSubmission('${esc(s.id)}', 'rejected')">Dismiss</button>
                 </div>
-              </div>`).join('') || '<p class="empty">Nothing to review.</p>'}
+              </div>`;
+            }).join('') || '<p class="empty">Nothing to review.</p>'}
           </div>
         </div>
 
@@ -1737,7 +1892,35 @@
             <button type="submit" class="btn primary full">Send notice</button>
           </form>
         </div>
+
+        <div class="panel" style="grid-column:1 / -1">
+          <h2>Reported suggestions (${reported.length})</h2>
+          <div class="stackv">
+            ${reported.map(({ s, reps }) => `
+              <div class="sub-item">
+                <div class="top"><strong>${esc(s.name)}</strong><span class="chip">${esc(s.category)}</span></div>
+                ${s.description ? `<div>${esc(s.description)}</div>` : ''}
+                <div class="muted" style="font-size:12px">Suggested by ${esc(s.profiles?.full_name || 'Student')}${s.profiles?.year_group ? ` (Year ${esc(s.profiles.year_group)})` : ''}</div>
+                <div>${reps.map(r => `<div class="rep-item"><strong>${esc(r.profiles?.full_name || 'Student')}</strong>${r.profiles?.year_group ? ` (Year ${esc(r.profiles.year_group)})` : ''}: ${esc(r.reason)}</div>`).join('')}</div>
+                <div class="acts">
+                  <button class="btn primary sm" onclick="deleteSuggestion('${esc(s.id)}')">Delete suggestion</button>
+                  <button class="btn sm" onclick="dismissReports('${esc(s.id)}')">Keep it</button>
+                </div>
+              </div>`).join('') || '<p class="empty">No reported suggestions.</p>'}
+          </div>
+        </div>
       </div>`;
+  }
+
+  // inserts a notice; falls back to naming the club in the headline if live_notices has no club_id column
+  async function insertNotice(row, club) {
+    let { error } = await sb.from('live_notices').insert(row);
+    if (error && /club_id/i.test(error.message)) {
+      const { club_id, ...plain } = row;
+      if (club) plain.title = `${club.name}: ${plain.title}`;
+      ({ error } = await sb.from('live_notices').insert(plain));
+    }
+    return error;
   }
 
   async function broadcastNotice(e) {
@@ -1752,31 +1935,35 @@
       created_by: state.user.id,
       club_id: clubId
     };
-
-    let { error } = await sb.from('live_notices').insert(row);
-    if (error && /club_id/i.test(error.message)) {
-      // live_notices has no club_id column yet: fall back to naming the club in the headline
-      const { club_id, ...plain } = row;
-      if (club) plain.title = `${club.name}: ${plain.title}`;
-      ({ error } = await sb.from('live_notices').insert(plain));
-    }
+    const error = await insertNotice(row, club);
     if (error) { showToast(`Could not send: ${error.message}`); return; }
     showToast(club ? `Notice sent to ${club.name}` : 'Notice sent');
     form.reset();
     await loadNotices();
   }
 
-  async function reviewSubmission(id, status) {
-    const sub = state.submissions.find(s => s.id === id);
+  function clubForSubmission(sub) {
+    if (sub.club_id != null) {
+      const byId = state.clubs.find(c => String(c.id) === String(sub.club_id));
+      if (byId) return byId;
+    }
+    const wanted = String(sub.club_name || '').trim().toLowerCase();
+    if (!wanted) return null;
+    return state.clubs.find(c => c.name.toLowerCase() === wanted)
+      || state.clubs.find(c => c.name.toLowerCase().includes(wanted) || wanted.includes(c.name.toLowerCase()))
+      || null;
+  }
 
-    if (status === 'approved' && sub?.submission_type === 'class_code' && sub.class_code) {
-      const wanted = sub.club_name.trim().toLowerCase();
-      const club = state.clubs.find(c => c.name.toLowerCase() === wanted)
-        || state.clubs.find(c => c.name.toLowerCase().includes(wanted) || wanted.includes(c.name.toLowerCase()));
-      if (!club) {
-        showToast(`No club called "${sub.club_name}" was found, so the code was not saved`);
-        return;
-      }
+  // applies an approved report to the real club. Returns an error message, or null on success.
+  async function applySubmission(sub) {
+    const type = sub.submission_type;
+    if (type !== 'class_code' && type !== 'room_change' && type !== 'cancellation') return null;
+    if (type === 'class_code' && !sub.class_code) return null;
+
+    const club = clubForSubmission(sub);
+    if (!club) return `No club called "${sub.club_name}" was found, so nothing was changed`;
+
+    if (type === 'class_code') {
       let saved = false, lastError = null;
       for (const col of ['classroom_code', 'class_code']) {
         const { data, error } = await sb.from('clubs').update({ [col]: sub.class_code }).eq('id', club.id).select('id');
@@ -1787,10 +1974,51 @@
       }
       if (!saved) {
         console.error('Saving classroom code failed:', lastError);
-        showToast(`Could not save code: ${lastError?.message || 'unknown error'}`);
-        return;
+        return `Could not save code: ${lastError?.message || 'unknown error'}`;
       }
       await loadClubs();
+      return null;
+    }
+
+    if (type === 'room_change') {
+      const patch = {};
+      const room = (sub.room || '').trim();
+      const start = sub.start_time ? String(sub.start_time).slice(0, 5) : '';
+      const end = sub.end_time ? String(sub.end_time).slice(0, 5) : '';
+      if (room && room !== club.room) patch.room = room;
+      if (sub.day_of_week && sub.day_of_week !== club.day_of_week) patch.day_of_week = sub.day_of_week;
+      if (start && start !== String(club.start_time || '').slice(0, 5)) patch.start_time = start;
+      if (end && end !== String(club.end_time || '').slice(0, 5)) patch.end_time = end;
+      if (!Object.keys(patch).length) return 'That report matches what the timetable already says. Dismiss it';
+      const s = patch.start_time || String(club.start_time || '').slice(0, 5);
+      const e = patch.end_time || String(club.end_time || '').slice(0, 5);
+      if (s && e && toMin(e) <= toMin(s)) return 'The end time must be after the start time. Dismiss it';
+      const { data, error } = await sb.from('clubs').update(patch).eq('id', club.id).select('id');
+      if (error) return `Could not update the club: ${error.message}`;
+      if (!data || !data.length) return 'Could not update the club (no permission to edit clubs)';
+      await loadClubs();
+      return null;
+    }
+
+    // cancellation: post a live notice for the club
+    const extra = sub.details ? ` ${sub.details}` : '';
+    const error = await insertNotice({
+      notice_type: 'cancellation',
+      title: `${club.name} cancelled`,
+      message: `${club.name} (${club.day_of_week} ${clubTime(club)}) is cancelled.${extra}`,
+      created_by: state.user.id,
+      club_id: club.id
+    }, club);
+    if (error) return `Could not post the notice: ${error.message}`;
+    await loadNotices();
+    return null;
+  }
+
+  async function reviewSubmission(id, status, quiet = false) {
+    const sub = state.submissions.find(s => s.id === id);
+    if (status === 'approved' && sub) {
+      const problem = await applySubmission(sub);
+      if (problem) { showToast(problem); return false; }
     }
 
     const { error } = await sb.from('club_submissions').update({
@@ -1798,10 +2026,11 @@
       reviewed_by: state.user.id,
       reviewed_at: new Date().toISOString()
     }).eq('id', id);
-    if (error) { showToast(`Could not update submission: ${error.message}`); return; }
-    showToast(status === 'approved' ? 'Approved and saved' : 'Dismissed');
+    if (error) { showToast(`Could not update submission: ${error.message}`); return false; }
+    if (!quiet) showToast(status === 'approved' ? 'Approved and saved' : 'Dismissed');
     await loadSubmissions();
     renderApp();
+    return true;
   }
 
   /* ---------- main render ---------- */
@@ -1813,7 +2042,7 @@
 
     const main = document.getElementById('mainContent');
     const view = state.currentView;
-    document.getElementById('tools').style.visibility = (view === 'settings' || view === 'admin' || view === 'free') ? 'hidden' : 'visible';
+    document.getElementById('tools').style.visibility = (view === 'settings' || view === 'admin' || view === 'free' || view === 'suggested') ? 'hidden' : 'visible';
 
     if (view === 'admin') {
       if (isAdmin()) return renderAdminQueue(main);
@@ -1822,6 +2051,7 @@
     if (view === 'settings') return renderSettings(main);
     if (view === 'free') return renderFree(main);
     if (view === 'profiles') return renderProfiles(main);
+    if (view === 'suggested') return renderSuggested(main);
 
     const clubs = getFilteredClubs();
     if (state.currentView === 'trending') renderTrending(main, clubs);
@@ -1896,20 +2126,45 @@
     document.getElementById('clubModal').classList.remove('open');
   }
 
-  /* ---------- suggestions ---------- */
-  function updateSubmissionFields() {
-    const isCode = document.getElementById('subType').value === 'class_code';
-    document.getElementById('subCodeWrap').classList.toggle('hidden', !isCode);
-    document.getElementById('subExtraWrap').classList.toggle('hidden', isCode);
-    document.getElementById('subClassCode').required = isCode;
-    document.getElementById('subDetails').required = !isCode;
+  /* ---------- suggestions: codes, changes and cancellations ---------- */
+  function selectedSubClub() {
+    const id = document.getElementById('subClub').value;
+    return state.clubs.find(c => String(c.id) === String(id)) || null;
   }
 
-  function openSubmissionModal(presetType = null, presetClubName = '') {
-    document.getElementById('clubNameList').innerHTML = state.clubs.map(c => `<option value="${esc(c.name)}"></option>`).join('');
-    if (presetType) document.getElementById('subType').value = presetType;
-    if (presetClubName) document.getElementById('subClubName').value = presetClubName;
+  // picking a club resets the day to that club's day and shows what is on the timetable now
+  function onSubClubChange() {
+    const club = selectedSubClub();
+    const hint = document.getElementById('subCurrent');
+    document.getElementById('subRoom').value = '';
+    document.getElementById('subStart').value = '';
+    document.getElementById('subEnd').value = '';
+    if (club) {
+      document.getElementById('subDay').value = club.day_of_week;
+      hint.textContent = `Now: ${club.day_of_week} ${clubTime(club)}, Room ${club.room}`;
+    } else {
+      hint.textContent = '';
+    }
     updateSubmissionFields();
+  }
+
+  function updateSubmissionFields() {
+    const type = document.getElementById('subType').value;
+    document.getElementById('subCodeWrap').classList.toggle('hidden', type !== 'class_code');
+    document.getElementById('subChangeWrap').classList.toggle('hidden', type !== 'room_change');
+    document.getElementById('subClassCode').required = type === 'class_code';
+  }
+
+  function openSubmissionModal(presetType = null, presetClubId = '') {
+    const clubs = [...state.clubs].sort((a, b) => a.name.localeCompare(b.name));
+    document.getElementById('subClub').innerHTML =
+      '<option value="" disabled selected>Choose a club</option>' +
+      clubs.map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.day_of_week.slice(0, 3))})</option>`).join('');
+    document.getElementById('submissionForm').reset();
+    document.getElementById('subType').value = presetType || 'class_code';
+    if (presetClubId) document.getElementById('subClub').value = String(presetClubId);
+    if (document.getElementById('subClub').value !== String(presetClubId || '')) document.getElementById('subClub').value = '';
+    onSubClubChange();
     document.getElementById('submissionModal').classList.add('open');
   }
 
@@ -1919,25 +2174,53 @@
 
   async function submitFeedback(e) {
     e.preventDefault();
+    if (state.offline) { showToast('You are offline'); return; }
     const btn = document.getElementById('subSubmitBtn');
     const type = document.getElementById('subType').value;
-    const clubName = document.getElementById('subClubName').value.trim();
-    const isCode = type === 'class_code';
-    const known = state.clubs.find(c => c.name.toLowerCase() === clubName.toLowerCase());
+    const club = selectedSubClub();
+    if (!club) { showToast('Choose a club from the list'); return; }
 
     const row = {
       submitted_by: state.user.id,
       submission_type: type,
-      club_name: clubName,
-      class_code: isCode ? (document.getElementById('subClassCode').value.trim() || null) : null,
-      day_of_week: isCode ? (known?.day_of_week || null) : document.getElementById('subDay').value,
-      room: isCode ? (known?.room || null) : (document.getElementById('subRoom').value.trim() || null),
-      details: isCode ? `Suggested Google Classroom code for ${clubName}` : document.getElementById('subDetails').value.trim()
+      club_id: club.id,
+      club_name: club.name,
+      class_code: null,
+      day_of_week: null,
+      room: null,
+      start_time: null,
+      end_time: null,
+      details: document.getElementById('subDetails').value.trim() || null
     };
+
+    if (type === 'class_code') {
+      const code = document.getElementById('subClassCode').value.replace(/\s+/g, '');
+      if (!/^[a-z0-9]{4,12}$/i.test(code)) { showToast('A Classroom code is 4 to 12 letters and numbers'); return; }
+      row.class_code = code;
+      row.day_of_week = club.day_of_week;
+      row.room = club.room;
+    } else if (type === 'room_change') {
+      const day = document.getElementById('subDay').value;
+      const room = document.getElementById('subRoom').value.trim();
+      const start = document.getElementById('subStart').value;
+      const end = document.getElementById('subEnd').value;
+      const dayChanged = day !== club.day_of_week;
+      if (!room && !start && !end && !dayChanged) { showToast('Fill in at least one thing that has changed: room, start time, end time or day'); return; }
+      const s = start || String(club.start_time || '').slice(0, 5);
+      const en = end || String(club.end_time || '').slice(0, 5);
+      if ((start || end) && s && en && toMin(en) <= toMin(s)) { showToast('The end time must be after the start time'); return; }
+      row.day_of_week = day;
+      row.room = room || null;
+      row.start_time = start || null;
+      row.end_time = end || null;
+    }
 
     btn.disabled = true;
     btn.textContent = 'Submitting';
-    const { error } = await sb.from('club_submissions').insert(row);
+    const admin = isAdmin();
+    let q = sb.from('club_submissions').insert(row);
+    if (admin) q = q.select('id').single();
+    const { data, error } = await q;
     btn.disabled = false;
     btn.textContent = 'Submit';
 
@@ -1946,11 +2229,181 @@
       showToast(`Could not submit: ${error.message}`);
       return;
     }
-    showToast('Submitted');
-    e.target.reset();
-    updateSubmissionFields();
+
     closeSubmissionModal();
-    if (isAdmin()) await loadSubmissions();
+    if (admin && data && data.id) {
+      // admins do not need to approve their own reports: apply straight away
+      await loadSubmissions();
+      const done = await reviewSubmission(data.id, 'approved', true);
+      showToast(done ? 'Applied. No approval needed' : 'Saved, but it could not be applied. Check the Admin tab');
+    } else {
+      showToast('Submitted. An admin will review it');
+      if (admin) await loadSubmissions();
+    }
+  }
+
+  /* ---------- suggested clubs ---------- */
+  const dateShort = iso => { try { return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); } catch { return ''; } };
+
+  function setSuggestSort(v) { state.suggestSort = v; renderApp(); }
+
+  function renderSuggested(main) {
+    const list = [...state.suggestions].sort(state.suggestSort === 'new'
+      ? (a, b) => String(b.created_at).localeCompare(String(a.created_at))
+      : (a, b) => ((b.upvotes - b.downvotes) - (a.upvotes - a.downvotes)) || String(b.created_at).localeCompare(String(a.created_at)));
+
+    const card = s => {
+      const mine = s.suggested_by === state.user.id;
+      const my = state.myVotes.get(s.id) || 0;
+      const p = s.profiles || {};
+      const reps = state.reports.filter(r => r.suggestion_id === s.id);
+      const iReported = reps.some(r => r.reported_by === state.user.id);
+      const id = esc(s.id);
+      const by = mine ? 'you' : (p.full_name || 'a student');
+      let action;
+      if (mine || isAdmin()) action = `<button class="link" onclick="deleteSuggestion('${id}')">Delete</button>`;
+      else if (iReported) action = '<span class="muted" style="font-size:12.5px">Reported</span>';
+      else action = `<button class="link" onclick="openReportModal('${id}')">Report</button>`;
+      return `
+        <article class="card" style="cursor:default">
+          <div class="club-top">
+            <h4>${esc(s.name)}</h4>
+            <span class="club-badges"><span class="room">${esc(s.category)}</span></span>
+          </div>
+          <div class="sug-by">Suggested by ${esc(by)}${!mine && p.year_group ? ` (Year ${esc(p.year_group)})` : ''} &middot; ${esc(dateShort(s.created_at))}${s.day_of_week ? ` &middot; ${esc(s.day_of_week)}s` : ''}</div>
+          ${s.description ? `<p class="club-desc">${esc(s.description)}</p>` : ''}
+          ${isAdmin() && reps.length ? `<div class="chips" style="margin:0"><span class="chip">${reps.length} ${reps.length === 1 ? 'report' : 'reports'}</span></div>` : ''}
+          <div class="sug-foot">
+            <div class="votes">
+              <button class="vote ${my === 1 ? 'on' : ''}" title="Upvote" aria-label="Upvote" onclick="voteSuggestion('${id}', 1)">&#9650; ${s.upvotes}</button>
+              <button class="vote ${my === -1 ? 'on' : ''}" title="Downvote" aria-label="Downvote" onclick="voteSuggestion('${id}', -1)">&#9660; ${s.downvotes}</button>
+            </div>
+            <div class="sug-actions">${action}</div>
+          </div>
+        </article>`;
+    };
+
+    main.innerHTML = `
+      <div class="page-head">
+        <div><h1>Suggested clubs</h1><p>${countLabel(list.length)} suggested by students</p></div>
+        <div class="seg">
+          <button class="opt ${state.suggestSort === 'top' ? 'on' : ''}" onclick="setSuggestSort('top')">Top</button>
+          <button class="opt ${state.suggestSort === 'new' ? 'on' : ''}" onclick="setSuggestSort('new')">Newest</button>
+          <button class="btn primary sm" onclick="openNewClubModal()">Suggest a club</button>
+        </div>
+      </div>
+      ${state.suggestionsError
+        ? `<div class="empty box">Suggestions could not be loaded: ${esc(state.suggestionsError)}</div>`
+        : list.length ? `<div class="cards">${list.map(card).join('')}</div>` : '<div class="empty box">No suggestions yet. Be the first.</div>'}`;
+  }
+
+  function openNewClubModal() {
+    if (state.offline) { showToast('You are offline'); return; }
+    document.getElementById('newClubForm').reset();
+    document.getElementById('newClubModal').classList.add('open');
+  }
+  function closeNewClubModal() {
+    document.getElementById('newClubModal').classList.remove('open');
+  }
+
+  async function submitNewClub(e) {
+    e.preventDefault();
+    const btn = document.getElementById('ncSubmitBtn');
+    const name = document.getElementById('ncName').value.replace(/\s+/g, ' ').trim();
+    const category = document.getElementById('ncCategory').value;
+    const day = document.getElementById('ncDay').value || null;
+    const description = document.getElementById('ncDesc').value.trim() || null;
+
+    if (name.length < 3) { showToast('The club name needs at least 3 characters'); return; }
+    if (!category) { showToast('Choose a category'); return; }
+    if (state.clubs.some(c => c.name.trim().toLowerCase() === name.toLowerCase())) { showToast(`${name} already exists. Find it in the timetable`); return; }
+    if (state.suggestions.some(s => s.name.trim().toLowerCase() === name.toLowerCase())) { showToast(`${name} has already been suggested. Upvote it instead`); return; }
+
+    btn.disabled = true;
+    btn.textContent = 'Submitting';
+    const { error } = await sb.from('club_suggestions').insert({ suggested_by: state.user.id, name, category, description, day_of_week: day });
+    btn.disabled = false;
+    btn.textContent = 'Suggest club';
+
+    if (error) {
+      console.error('Suggestion failed:', error);
+      showToast(error.code === '23505' ? `${name} has already been suggested. Upvote it instead` : `Could not submit: ${error.message}`);
+      return;
+    }
+    closeNewClubModal();
+    showToast('Suggestion added');
+    await loadSuggestions();
+    renderApp();
+  }
+
+  async function voteSuggestion(id, value) {
+    if (state.offline) { showToast('You are offline'); return; }
+    if (state.voteBusy) return;
+    state.voteBusy = true;
+    try {
+      const current = state.myVotes.get(id) || 0;
+      const { error } = current === value
+        ? await sb.from('club_suggestion_votes').delete().eq('suggestion_id', id).eq('user_id', state.user.id)
+        : await sb.from('club_suggestion_votes').upsert({ suggestion_id: id, user_id: state.user.id, vote: value }, { onConflict: 'suggestion_id,user_id' });
+      if (error) { showToast(`Could not vote: ${error.message}`); return; }
+      await loadSuggestions();
+      renderApp();
+    } finally {
+      state.voteBusy = false;
+    }
+  }
+
+  async function deleteSuggestion(id) {
+    if (state.offline) { showToast('You are offline'); return; }
+    const s = state.suggestions.find(x => x.id === id);
+    if (!confirm(`Delete "${s ? s.name : 'this suggestion'}"? This cannot be undone.`)) return;
+    const { data, error } = await sb.from('club_suggestions').delete().eq('id', id).select('id');
+    if (error) { showToast(`Could not delete: ${error.message}`); return; }
+    if (!data || !data.length) { showToast('You cannot delete that suggestion'); return; }
+    showToast('Suggestion deleted');
+    await loadSuggestions();
+    renderApp();
+  }
+
+  async function dismissReports(id) {
+    const { error } = await sb.from('club_suggestion_reports').delete().eq('suggestion_id', id);
+    if (error) { showToast(`Could not clear reports: ${error.message}`); return; }
+    showToast('Reports cleared');
+    await loadSuggestions();
+    renderApp();
+  }
+
+  function openReportModal(id) {
+    if (state.offline) { showToast('You are offline'); return; }
+    const s = state.suggestions.find(x => x.id === id);
+    if (!s) return;
+    state.reportingId = id;
+    document.getElementById('reportWhat').textContent = `Suggested club: ${s.name}`;
+    document.getElementById('reportReason').value = '';
+    document.getElementById('reportModal').classList.add('open');
+  }
+  function closeReportModal() {
+    state.reportingId = null;
+    document.getElementById('reportModal').classList.remove('open');
+  }
+
+  async function submitReport(e) {
+    e.preventDefault();
+    const id = state.reportingId;
+    const reason = document.getElementById('reportReason').value;
+    if (!id || !reason) { showToast('Choose a reason'); return; }
+    const btn = document.getElementById('reportSubmitBtn');
+    btn.disabled = true;
+    const { error } = await sb.from('club_suggestion_reports').insert({ suggestion_id: id, reported_by: state.user.id, reason });
+    btn.disabled = false;
+    closeReportModal();
+    if (error) {
+      showToast(error.code === '23505' ? 'You have already reported that' : `Could not report: ${error.message}`);
+      return;
+    }
+    await loadSuggestions();
+    renderApp();
+    showToast(state.suggestions.some(s => s.id === id) ? 'Reported. An admin will review it' : 'Reported. The suggestion has been removed');
   }
 
   /* ---------- london time and the next club ---------- */
