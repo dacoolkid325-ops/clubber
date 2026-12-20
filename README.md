@@ -50,7 +50,7 @@ Because this is built for a school community, accounts and data are locked down 
 * **No Passwords Stored:** Login is handled entirely by Google OAuth—the app never sees, handles, or stores student or staff passwords.
 * **Row-Level Security (RLS):** Database tables in Supabase are protected with PostgreSQL Row-Level Security policies so users can only read allowed timetable/profile data and modify their own club memberships, starred friends, or submissions.
 * **Moderated Changes:** User-submitted room changes, Classroom codes, new clubs, and cancellations go into a review queue for the **Admin** panel rather than overwriting the live timetable immediately.
-* **Encrypted Transport:** All traffic between GitHub Pages and Supabase runs over HTTPS/TLS.
+* **Encrypted Transport:** All traffic between GitHub Pages, the domain and Supabase runs over HTTPS/TLS.
 
 ---
 
