@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://dacoolkid325-ops.github.io/clubber/sitemap.xml
+Sitemap: https://dacoolkid325.cloud-ip.cc/sitemap.xml
