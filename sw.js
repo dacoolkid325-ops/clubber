@@ -1,4 +1,4 @@
-const CACHE = 'jhgs-clubs-v3';
+const CACHE = 'jhgs-clubs-v2';
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
