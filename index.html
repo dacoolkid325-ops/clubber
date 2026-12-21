@@ -1717,18 +1717,15 @@
         </section>`;
       }).join('')}</div>`;
     }
-if (!main) return;
-main.innerHTML = `
-  <div class="page-head">
-    ...
-
-    main.innerHTML = `
-      <div class="page-head">
-        <div><h1>Weekly timetable</h1><p>${countLabel(clubs.length)}</p></div>
-        <div>${note}</div>
-      </div>
-      ${body}`;
-  }
+    
+  if (!main) return;
+  main.innerHTML = `
+    <div class="page-head">
+      <div><h1>Weekly timetable</h1><p>${countLabel(clubs.length)}</p></div>
+      <div>${note}</div>
+    </div>
+    ${body}`;
+}
 
   function renderToday(main, clubs) {
     const brk = getActiveBreak();
