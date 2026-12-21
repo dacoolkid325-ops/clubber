@@ -1,6 +1,6 @@
 # JHGS Clubs 🏫
 
-A web app for John Hampden Grammar School (JHGS) students and staff to browse the weekly extracurricular timetable, see what's on today, and keep track of clubs without digging through PDF booklets or corridor noticeboards.
+A web app for John Hampden Grammar School (JHGS) students and staff to browse the weekly extracurricular timetable, see what's on today, and keep track of clubs without digging through PDF booklets or corridor noticeboards. This site is not affiliated with JHGS in any way.
 
 ---
 
