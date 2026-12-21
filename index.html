@@ -219,8 +219,8 @@
   .card.dim { opacity: .42; }
   [data-density="compact"] .card { padding: 9px 11px; gap: 5px; }
   .club-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-  .club-top h4 { font-size: 14.5px; font-weight: 600; line-height: 1.3; }
-  .room { flex: none; font-size: 12px; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 6px; line-height: 20px; }
+  .club-top h4 { font-size: 14.5px; font-weight: 600; line-height: 1.3; flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+  .room { flex: 0 1 auto; min-width: 0; max-width: 100%; font-size: 12px; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; line-height: 1.35; overflow-wrap: anywhere; text-align: right; }
   .club-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12.5px; color: var(--muted); }
   .club-meta .code { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--text); }
   .club-desc { font-size: 13px; color: var(--muted); white-space: pre-line; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; }
@@ -230,7 +230,7 @@
   .join.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 
   /* ---------- settings ---------- */
-  .club-badges { display: flex; align-items: center; gap: 6px; flex: none; }
+  .club-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex: 0 1 46%; min-width: 0; }
   .fpill { border: 0; font: inherit; font-size: 11.5px; font-weight: 600; line-height: 20px; padding: 0 7px; border-radius: 4px; background: var(--accent); color: var(--accent-ink); white-space: nowrap; }
   .star { border: 0; background: none; padding: 2px 7px; font-size: 19px; line-height: 1; color: var(--muted); border-radius: 4px; }
   .star:hover { color: var(--text); background: var(--surface2); }
@@ -861,6 +861,10 @@
   function getActiveBreak(dateStr = new Date().toISOString().split('T')[0]) {
     return SCHOOL_BREAKS.find(b => dateStr >= b.start && dateStr <= b.end) || null;
   }
+  // "CS1" / "12" / "S4A" are rooms, so say "Room CS1". "Wycombe Leisure Centre" is a venue, so leave it alone.
+  const isRoomCode = r => /^[A-Za-z]{0,3}\s?\d{1,3}[A-Za-z]?$/.test(String(r || '').trim());
+  const roomLabel = r => { const t = String(r ?? '').trim(); return !t ? '' : (isRoomCode(t) ? `Room ${t}` : t); };
+
   function getClassroomCode(club) { return club.classroom_code || club.class_code || null; }
 
   function fmtClock(t) {
@@ -942,7 +946,7 @@
       text: `${club.name} (JHGS)`,
       dates: `${sessionDate}T${start}/${sessionDate}T${end}`,
       details,
-      location: `Room ${club.room}, John Hampden Grammar School, High Wycombe HP11 1SZ`,
+      location: isRoomCode(club.room) ? `Room ${club.room}, John Hampden Grammar School, High Wycombe HP11 1SZ` : club.room,
       recur: `RRULE:FREQ=WEEKLY;BYDAY=${DAY_RRULE[club.day_of_week]}`
     });
     return `https://calendar.google.com/calendar/render?${params.toString()}`;
@@ -1518,7 +1522,7 @@
         const key = `${club.id}-${todayIso}`;
         if (minsAway <= 10 && minsAway >= 0 && !state.notifiedKeys.has(key)) {
           state.notifiedKeys.add(key);
-          pushNotification(`${club.name} starts in ${minsAway} min`, `Head to Room ${club.room} (${clubTime(club)}).`);
+          pushNotification(`${club.name} starts in ${minsAway} min`, `Head to ${roomLabel(club.room)} (${clubTime(club)}).`);
         }
       });
     }, 30000);
@@ -1862,7 +1866,7 @@
     if (s.submission_type === 'room_change') {
       const bits = [];
       if (s.day_of_week) bits.push(s.day_of_week);
-      if (s.room) bits.push(`Room ${s.room}`);
+      if (s.room) bits.push(roomLabel(s.room));
       if (s.start_time || s.end_time) bits.push(`${s.start_time ? fmtClock(String(s.start_time).slice(0, 5)) : '?'} - ${s.end_time ? fmtClock(String(s.end_time).slice(0, 5)) : '?'}`);
       return bits.join(' / ');
     }
@@ -2121,7 +2125,7 @@
     document.getElementById('modalBadges').innerHTML = `
       <span class="chip strong">${esc(club.day_of_week)}</span>
       <span class="chip">${esc(clubTime(club))}</span>
-      <span class="chip">Room ${esc(club.room)}</span>
+      <span class="chip">${esc(roomLabel(club.room))}</span>
       <span class="chip">${esc(getYearLabel(club))}</span>
       ${code ? `<span class="chip code">${esc(code)}</span>` : ''}`;
     document.getElementById('modalTitle').textContent = club.name;
@@ -2213,7 +2217,7 @@
     updateSlotHint();
     if (club) {
       document.getElementById('subDay').value = club.day_of_week;
-      hint.textContent = `Now: ${club.day_of_week} ${clubTime(club)}, Room ${club.room}`;
+      hint.textContent = `Now: ${club.day_of_week} ${clubTime(club)}, ${roomLabel(club.room)}`;
     } else {
       hint.textContent = '';
     }
@@ -2550,7 +2554,7 @@
   }
 
   function nextUpText(info) {
-    const c = info.club, room = `Room ${c.room}`;
+    const c = info.club, room = roomLabel(c.room);
     if (info.until <= 0) {
       const m = Math.max(1, Math.ceil(info.endsIn / 60));
       return { head: `${c.name} is on now`, sub: `${room} \u2022 ends in ${m} ${m === 1 ? 'min' : 'mins'}` };
@@ -2686,7 +2690,7 @@
       if (skip.length) lines.push(`EXDATE;TZID=Europe/London:${skip.join(',')}`);
       lines.push(
         `SUMMARY:${icsEscape(c.name)}`,
-        `LOCATION:${icsEscape(`Room ${c.room}, John Hampden Grammar School`)}`,
+        `LOCATION:${icsEscape(isRoomCode(c.room) ? `Room ${c.room}, John Hampden Grammar School` : c.room)}`,
         `DESCRIPTION:${icsEscape([c.description || '', code ? `Google Classroom code: ${code}` : '', c.staff_lead ? `Led by ${c.staff_lead}` : ''].filter(Boolean).join('\n'))}`,
         'END:VEVENT'
       );
@@ -2803,7 +2807,7 @@
           ctx.fillText(fit(c.name, colW - 26), x + 18, cy + 19);
           ctx.fillStyle = C.muted; ctx.font = `400 14px ${UI}`;
           ctx.fillText(fit(`${fmtClock(c.start_time)} - ${fmtClock(c.end_time)}`, colW - 26), x + 18, cy + 38);
-          ctx.fillText(fit(`Room ${c.room} · ${getYearLabel(c)}`, colW - 26), x + 18, cy + 56);
+          ctx.fillText(fit(`${roomLabel(c.room)} · ${getYearLabel(c)}`, colW - 26), x + 18, cy + 56);
         });
       });
       y += rowH[i] + gap;
@@ -2906,7 +2910,7 @@
           ctx.fillText(fit(c.name, colW - 34), x + 24, cy + 20);
           ctx.fillStyle = C.muted; ctx.font = `400 15px ${UI}`;
           ctx.fillText(fit(`${fmtClock(c.start_time)} - ${fmtClock(c.end_time)}`, colW - 34), x + 24, cy + 40);
-          ctx.fillText(fit(`Room ${c.room}`, colW - 34), x + 24, cy + 58);
+          ctx.fillText(fit(roomLabel(c.room), colW - 34), x + 24, cy + 58);
         });
       });
       y += rowH[i] + gap;
