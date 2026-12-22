@@ -76,6 +76,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://accounts.google.com/gsi/client" async></script>
 <style>
   :root {
     --bg: #F6F3EC; --surface: #FFFFFF; --surface2: #EFEBE2; --border: #DDD7C9;
@@ -231,6 +232,9 @@
 
   /* ---------- settings ---------- */
   .club-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex: 0 1 46%; min-width: 0; }
+  .club-badges.cat { flex: 0 0 auto; }
+  .cat .room { white-space: nowrap; }
+  .return-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
   .fpill { border: 0; font: inherit; font-size: 11.5px; font-weight: 600; line-height: 20px; padding: 0 7px; border-radius: 4px; background: var(--accent); color: var(--accent-ink); white-space: nowrap; }
   .star { border: 0; background: none; padding: 2px 7px; font-size: 19px; line-height: 1; color: var(--muted); border-radius: 4px; }
   .star:hover { color: var(--text); background: var(--surface2); }
@@ -509,6 +513,8 @@
           <button id="modalClassroomBtn" class="btn"></button>
           <a id="modalGcalLink" class="btn" target="_blank" rel="noopener"></a>
         </div>
+        <button type="button" id="modalReturnBtn" class="btn"></button>
+        <button type="button" id="modalGcalRemove" class="btn">Remove from Google Calendar</button>
         <button type="button" id="modalIcsBtn" class="link" style="align-self:flex-start">Download as .ics</button>
       </div>
       <div>
@@ -671,12 +677,38 @@
   </div>
 </div>
 
+<!-- CLASH DIALOG -->
+<div id="clashModal" class="overlay" onclick="if(event.target===this) answerClash(false)">
+  <div class="dialog narrow" role="alertdialog" aria-labelledby="clashTitle">
+    <div class="dlg-title"><h2 id="clashTitle">Clubs at the same time</h2></div>
+    <p id="clashText" style="margin-bottom:18px"></p>
+    <div class="action-row">
+      <button class="btn" onclick="answerClash(false)">Cancel</button>
+      <button class="btn primary" onclick="answerClash(true)">Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- RETURN DIALOG -->
+<div id="returnModal" class="overlay" onclick="if(event.target===this) closeReturnModal()">
+  <div class="dialog narrow">
+    <div class="dlg-title">
+      <h2>Coming back?</h2>
+      <button class="icon-btn" onclick="closeReturnModal()" aria-label="Close">&times;</button>
+    </div>
+    <p id="returnText" class="muted" style="margin-bottom:14px"></p>
+    <div id="returnOpts" class="opts"></div>
+    <button class="btn full" style="margin-top:14px" onclick="closeReturnModal()">No, not for now</button>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
   const SUPABASE_URL = 'https://xdxltoxzlnmwvweaeett.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_zizrNBoxLd6cM9F5TOHUiw_SygU8ySs';
   const ALLOWED_DOMAIN = '@jhgs.bucks.sch.uk';
+  const GOOGLE_CLIENT_ID = ''1046969467026-jlcskm99nglhem6qlejua115dldo1mco.apps.googleusercontent.com";
 
   const BIRD_LOGO = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSjp7PyeEh2xChjlYomNyjMl0sIoA6L6phTF6RBSof4hquVjTPRCcw5Xnw&s=10';
   const CLASSROOM_LOGO = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQRCVjtIQDUEF5oMJaPhg6p4988VBoL4NpiNSr9L4u7cw&s';
@@ -907,23 +939,11 @@
   }
 
   function getSessionDateForDay(dayName) {
-    const today = new Date();
-    const targetIdx = DAYS.indexOf(dayName) + 1;
-    const currentIdx = today.getDay();
-    let diff = targetIdx - currentIdx;
-    if (diff < 0) diff += 7;
-    const d = new Date(today);
-    d.setDate(today.getDate() + diff);
-    let iso = d.toISOString().split('T')[0];
-    const brk = getActiveBreak(iso);
-    if (brk) {
-      const end = new Date(brk.end + 'T00:00:00');
-      end.setDate(end.getDate() + 1);
-      let extra = targetIdx - end.getDay();
-      if (extra < 0) extra += 7;
-      end.setDate(end.getDate() + extra);
-      iso = end.toISOString().split('T')[0];
-    }
+    const target = DAYS.indexOf(dayName) + 1;
+    const onOrAfter = iso => addDaysIso(iso, (target - new Date(iso + 'T00:00:00Z').getUTCDay() + 7) % 7);
+    let iso = onOrAfter(ukNow().date);
+    let brk;
+    while ((brk = getActiveBreak(iso))) iso = onOrAfter(addDaysIso(brk.end, 1));
     return iso;
   }
 
@@ -1232,17 +1252,205 @@
       showToast(`${club.name} is for ${yearRange(club)} only`);
       return;
     }
+    if (!existing && !(await confirmClash(club, sessionDate))) return;
 
+    let left = false;
     if (existing) {
-      await sb.from('club_rsvps').delete().eq('id', existing.id);
+      const { error } = await sb.from('club_rsvps').delete().eq('id', existing.id);
+      if (error) { showToast(`Could not leave: ${error.message}`); return; }
+      left = true;
       showToast(`Left ${club.name}`);
     } else {
       const { error } = await sb.from('club_rsvps').insert({ club_id: clubId, user_id: state.user.id, session_date: sessionDate });
-      if (!error) showToast(`Joined ${club.name}`);
+      if (error) { showToast(`Could not join: ${error.message}`); return; }
+      showToast(`Joined ${club.name}`);
     }
+    await refreshAfterRsvp(clubId);
+    if (left && !returnDateFor(club)) openReturnModal(clubId);
+  }
+
+  async function refreshAfterRsvp(clubId) {
     await loadAttendances();
     renderApp();
     if (state.activeModalClubId === clubId) openClubModal(clubId);
+  }
+
+  /* ---------- clashes ---------- */
+  let clashResolve = null;
+  function confirmClash(club, date) {
+    const clashes = state.clubs.filter(c => c.id !== club.id && overlaps(c, club) &&
+      state.attendances.some(r => r.club_id === c.id && r.user_id === state.user.id && r.session_date === date));
+    if (!clashes.length) return Promise.resolve(true);
+    const list = clashes.map(c => `${c.name} (${clubTime(c)})`).join(' and ');
+    document.getElementById('clashText').textContent =
+      `You're already going to ${list} on ${club.day_of_week} ${dateShort(date)}. ${club.name} is ${clubTime(club)}. Add it too? You could spend part of the time at each.`;
+    if (clashResolve) clashResolve(false);
+    document.getElementById('clashModal').classList.add('open');
+    return new Promise(resolve => { clashResolve = resolve; });
+  }
+  function answerClash(ok) {
+    document.getElementById('clashModal').classList.remove('open');
+    if (clashResolve) clashResolve(ok);
+    clashResolve = null;
+  }
+
+  /* ---------- scheduled returns ---------- */
+  // A return is just an RSVP dated in a later week, so it takes effect even if the site is never opened.
+  function futureRsvps(club) {
+    const next = getSessionDateForDay(club.day_of_week);
+    return state.attendances.filter(r => r.club_id === club.id && r.user_id === state.user.id && r.session_date > next)
+      .sort((a, b) => a.session_date.localeCompare(b.session_date));
+  }
+  // the date they're coming back, or null if they're going to the next session or have nothing booked
+  function returnDateFor(club) {
+    const next = getSessionDateForDay(club.day_of_week);
+    if (state.attendances.some(r => r.club_id === club.id && r.user_id === state.user.id && r.session_date === next)) return null;
+    return futureRsvps(club)[0]?.session_date || null;
+  }
+
+  function openReturnModal(clubId) {
+    const club = state.clubs.find(c => c.id === clubId);
+    if (!club) return;
+    const first = getSessionDateForDay(club.day_of_week);
+    const dates = [];
+    for (let d = addDaysIso(first, 7); dates.length < 6; d = addDaysIso(d, 7)) if (!getActiveBreak(d)) dates.push(d);
+    document.getElementById('returnText').textContent =
+      `You're not down for ${club.name} on ${dateShort(first)}. Pick the session you'll be back for and you'll be added automatically.`;
+    document.getElementById('returnOpts').innerHTML = dates.map((d, i) =>
+      `<button class="opt" onclick="scheduleReturn('${esc(club.id)}', '${d}')">${i === 0 ? 'The week after: ' : ''}${esc(club.day_of_week)} ${esc(dateShort(d))}</button>`).join('');
+    document.getElementById('returnModal').classList.add('open');
+  }
+  function closeReturnModal() { document.getElementById('returnModal').classList.remove('open'); }
+
+  async function scheduleReturn(clubId, date) {
+    if (state.offline) { showToast('You are offline'); return; }
+    const club = state.clubs.find(c => c.id === clubId);
+    if (!club) return;
+    closeReturnModal();
+    if (!(await confirmClash(club, date))) return;
+    const { error } = await sb.from('club_rsvps').insert({ club_id: clubId, user_id: state.user.id, session_date: date });
+    if (error) { showToast(`Could not schedule: ${error.message}`); return; }
+    showToast(`You'll be back at ${club.name} on ${dateShort(date)}`);
+    await refreshAfterRsvp(clubId);
+  }
+
+  async function cancelReturn(clubId, event) {
+    if (event) event.stopPropagation();
+    if (state.offline) { showToast('You are offline'); return; }
+    const club = state.clubs.find(c => c.id === clubId);
+    const ids = club ? futureRsvps(club).map(r => r.id) : [];
+    if (!ids.length) return;
+    const { error } = await sb.from('club_rsvps').delete().in('id', ids);
+    if (error) { showToast(`Could not cancel: ${error.message}`); return; }
+    showToast('Scheduled return cancelled');
+    await refreshAfterRsvp(clubId);
+  }
+
+  /* ---------- Google Calendar ---------- */
+  const GCAL_API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+  let gcalToken = null, gcalExpires = 0;
+
+  // one fixed event id per club, so adding again replaces the event instead of duplicating it
+  const gcalEventId = club => 'jhgs' + [...new TextEncoder().encode(String(club.id))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+  function getGcalToken() {
+    if (gcalToken && Date.now() < gcalExpires) return Promise.resolve(gcalToken);
+    return new Promise((resolve, reject) => {
+      if (!window.google?.accounts?.oauth2) return reject(new Error('Google sign-in has not loaded. Try again'));
+      google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: 'https://www.googleapis.com/auth/calendar.events',
+        login_hint: state.user.email,
+        callback: res => {
+          if (res.error) return reject(new Error('Calendar access was not allowed'));
+          gcalToken = res.access_token;
+          gcalExpires = Date.now() + (res.expires_in - 60) * 1000;
+          resolve(gcalToken);
+        },
+        error_callback: () => reject(new Error('The Google window was closed or blocked'))
+      }).requestAccessToken();
+    });
+  }
+
+  async function gcalFetch(path, method = 'GET', body) {
+    const res = await fetch(GCAL_API + path, {
+      method,
+      headers: { Authorization: `Bearer ${gcalToken}`, 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    if (res.status === 401) gcalToken = null;
+    return res;
+  }
+
+  function gcalEventBody(club) {
+    const start = returnDateFor(club) || getSessionDateForDay(club.day_of_week);
+    const summer = SCHOOL_BREAKS.filter(b => b.name === 'Summer Holiday' && b.start > start)[0];
+    const until = summer ? addDaysIso(summer.start, -1) : addDaysIso(start, 365);
+    const hm = t => String(t).slice(0, 5);
+    const skip = [];
+    for (let d = start; d <= until; d = addDaysIso(d, 7)) if (getActiveBreak(d)) skip.push(icsStamp(d, club.start_time));
+    const recurrence = [`RRULE:FREQ=WEEKLY;BYDAY=${DAY_RRULE[club.day_of_week]};UNTIL=${until.replace(/-/g, '')}T235959Z`];
+    if (skip.length) recurrence.push(`EXDATE;TZID=Europe/London:${skip.join(',')}`);
+    const code = getClassroomCode(club);
+    return {
+      id: gcalEventId(club),
+      status: 'confirmed',
+      summary: `${club.name} (JHGS)`,
+      location: isRoomCode(club.room) ? `Room ${club.room}, John Hampden Grammar School` : club.room,
+      description: [club.description, code ? `Google Classroom code: ${code}` : '', club.staff_lead ? `Led by ${club.staff_lead}` : ''].filter(Boolean).join('\n'),
+      start: { dateTime: `${start}T${hm(club.start_time)}:00`, timeZone: 'Europe/London' },
+      end: { dateTime: `${start}T${hm(club.end_time)}:00`, timeZone: 'Europe/London' },
+      recurrence
+    };
+  }
+
+  // deletes copies made with the old "add" link, matched on the exact event title
+  async function removeOldGcalCopies(club) {
+    const title = `${club.name} (JHGS)`;
+    const res = await gcalFetch(`?maxResults=250&q=${encodeURIComponent(title)}`);
+    if (!res.ok) throw new Error(`Google Calendar error ${res.status}`);
+    const old = ((await res.json()).items || []).filter(e => e.summary === title && e.id !== gcalEventId(club) && !e.recurringEventId);
+    for (const e of old) {
+      const del = await gcalFetch(`/${e.id}`, 'DELETE');
+      if (!del.ok && del.status !== 410) throw new Error(`Google Calendar error ${del.status}`);
+    }
+    return old.length;
+  }
+
+  async function saveToGcal(clubId) {
+    const club = state.clubs.find(c => c.id === clubId);
+    if (!club) return;
+    try {
+      await getGcalToken();
+      const body = gcalEventBody(club);
+      let res = await gcalFetch('', 'POST', body);
+      const existed = res.status === 409;
+      if (existed) res = await gcalFetch(`/${body.id}`, 'PUT', body);
+      if (!res.ok) throw new Error(`Google Calendar error ${res.status}`);
+      const old = await removeOldGcalCopies(club);
+      showToast(existed || old ? 'Google Calendar updated' : 'Added to Google Calendar');
+    } catch (e) {
+      showToast(e.message);
+    }
+  }
+
+  async function removeFromGcal(clubId) {
+    const club = state.clubs.find(c => c.id === clubId);
+    if (!club) return;
+    if (!GOOGLE_CLIENT_ID) {
+      window.open(`https://calendar.google.com/calendar/r/search?q=${encodeURIComponent(`${club.name} (JHGS)`)}`, '_blank');
+      showToast('Open the event and delete it, choosing "All events"');
+      return;
+    }
+    try {
+      await getGcalToken();
+      const res = await gcalFetch(`/${gcalEventId(club)}`, 'DELETE');
+      if (!res.ok && res.status !== 404 && res.status !== 410) throw new Error(`Google Calendar error ${res.status}`);
+      const old = await removeOldGcalCopies(club);
+      showToast(res.ok || old ? 'Removed from Google Calendar' : 'It was not in your Google Calendar');
+    } catch (e) {
+      showToast(e.message);
+    }
   }
 
   /* ---------- starred friends ---------- */
@@ -1647,6 +1855,7 @@
         </div>
         ${settings.showDescriptions && club.description ? `<p class="club-desc">${esc(club.description)}</p>` : ''}
         ${attendees.length ? `<div class="going-row">${avatarStack(attendees, 5)}<span>${attendees.length} going</span></div>` : ''}
+        ${returnDateFor(club) ? `<div class="return-row"><span>Auto-joining ${esc(dateShort(returnDateFor(club)))}</span><button class="link" onclick="cancelReturn('${id}', event)">Cancel</button></div>` : ''}
         <div class="club-foot">
           <button class="link" onclick="addToGoogleClassroom('${id}', event)">${code ? 'Join Classroom' : 'Add code'}</button>
           <button class="join ${isGoing ? 'on' : ''}" onclick="toggleJoin('${id}', event)">${isGoing ? 'Going' : 'Join'}</button>
@@ -2150,6 +2359,18 @@
     const cal = document.getElementById('modalGcalLink');
     cal.innerHTML = `${logoImg(GCAL_LOGO)} Google Calendar`;
     cal.href = buildGoogleCalUrl(club);
+    cal.onclick = null;
+    if (GOOGLE_CLIENT_ID) {
+      cal.innerHTML = `${logoImg(GCAL_LOGO)} Add or update`;
+      cal.onclick = (e) => { e.preventDefault(); saveToGcal(clubId); };
+    }
+    document.getElementById('modalGcalRemove').onclick = () => removeFromGcal(clubId);
+
+    const back = returnDateFor(club);
+    const retBtn = document.getElementById('modalReturnBtn');
+    retBtn.classList.toggle('hidden', isGoing || !isEligible(club));
+    retBtn.textContent = back ? `Back on ${dateShort(back)}. Cancel this` : 'Schedule my return';
+    retBtn.onclick = () => back ? cancelReturn(clubId) : openReturnModal(clubId);
 
     const icsBtn = document.getElementById('modalIcsBtn');
     icsBtn.onclick = () => downloadClubIcs(clubId);
@@ -2344,7 +2565,7 @@
         <article class="card" style="cursor:default">
           <div class="club-top">
             <h4>${esc(s.name)}</h4>
-            <span class="club-badges"><span class="room">${esc(s.category)}</span></span>
+            <span class="club-badges cat"><span class="room">${esc(s.category)}</span></span>
           </div>
           <div class="sug-by">Suggested by ${esc(by)}${!mine && p.year_group ? ` (Year ${esc(p.year_group)})` : ''} &middot; ${esc(dateShort(s.created_at))}${s.day_of_week ? ` &middot; ${esc(s.day_of_week)}s` : ''}${timePrefLabel(s) ? ` &middot; ${esc(timePrefLabel(s))}` : ''}</div>
           ${s.description ? `<p class="club-desc">${esc(s.description)}</p>` : ''}
@@ -2537,6 +2758,8 @@
       let best = null;
       for (const c of joined) {
         if (c.day_of_week !== dayName) continue;
+        const back = returnDateFor(c);
+        if (back && dateStr < back) continue;
         const until = off * 86400 + toMin(c.start_time) * 60 - nowSec;
         const endsIn = off * 86400 + toMin(c.end_time) * 60 - nowSec;
         if (endsIn <= 0) continue;
@@ -2674,7 +2897,7 @@
       'END:VTIMEZONE'
     ];
     for (const c of clubs) {
-      const start = getSessionDateForDay(c.day_of_week);
+      const start = returnDateFor(c) || getSessionDateForDay(c.day_of_week);
       if (start > until) continue;
       const skip = [];
       for (let d = start; d <= until; d = addDaysIso(d, 7)) if (getActiveBreak(d)) skip.push(icsStamp(d, c.start_time));
