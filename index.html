@@ -333,6 +333,7 @@
   .actions { display: flex; flex-direction: column; gap: 8px; }
   .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .action-row .btn { padding: 8px 10px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .cal-links { display: flex; justify-content: center; gap: 18px; padding-top: 2px; }
   .people-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; padding-top: 16px; border-top: 1px solid var(--border); }
   .people-head h3 { font-size: 13px; font-weight: 600; }
   .people-head span { font-size: 12.5px; color: var(--muted); }
@@ -511,11 +512,13 @@
         <button id="modalJoinBtn" class="btn full"></button>
         <div class="action-row">
           <button id="modalClassroomBtn" class="btn"></button>
-          <a id="modalGcalLink" class="btn" target="_blank" rel="noopener"></a>
+          <button type="button" id="modalGcalBtn" class="btn"></button>
         </div>
         <button type="button" id="modalReturnBtn" class="btn"></button>
-        <button type="button" id="modalGcalRemove" class="btn">Remove from Google Calendar</button>
-        <button type="button" id="modalIcsBtn" class="link" style="align-self:flex-start">Download as .ics</button>
+        <div class="cal-links">
+          <button type="button" id="modalGcalRemove" class="link">Remove from calendar</button>
+          <button type="button" id="modalIcsBtn" class="link">Download .ics</button>
+        </div>
       </div>
       <div>
         <div class="people-head"><h3>People going</h3><span id="modalAttendeeCount">0 going</span></div>
@@ -955,23 +958,6 @@
     return { fullName: rawName.replace(/\s+Staff\s*$/i, '').trim(), yearGroup: null, role: 'staff' };
   }
 
-  function buildGoogleCalUrl(club) {
-    const sessionDate = getSessionDateForDay(club.day_of_week).replace(/-/g, '');
-    const start = club.start_time.replace(':', '').slice(0, 4) + '00';
-    const end = club.end_time.replace(':', '').slice(0, 4) + '00';
-    const code = getClassroomCode(club);
-    const details = `${club.description || ''}${code ? `\nJoin Google Classroom: ${classroomJoinUrl(code)}` : ''}${club.staff_lead ? `\nStaff lead: ${club.staff_lead}` : ''}\nEligibility: ${getYearLabel(club)}`;
-    const params = new URLSearchParams({
-      action: 'TEMPLATE',
-      text: `${club.name} (JHGS)`,
-      dates: `${sessionDate}T${start}/${sessionDate}T${end}`,
-      details,
-      location: isRoomCode(club.room) ? `Room ${club.room}, John Hampden Grammar School, High Wycombe HP11 1SZ` : club.room,
-      recur: `RRULE:FREQ=WEEKLY;BYDAY=${DAY_RRULE[club.day_of_week]}`
-    });
-    return `https://calendar.google.com/calendar/render?${params.toString()}`;
-  }
-
   function showToast(message) {
     const t = document.getElementById('toast');
     t.textContent = message;
@@ -1348,21 +1334,40 @@
 
   /* ---------- Google Calendar ---------- */
   const GCAL_API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
-  let gcalToken = null, gcalExpires = 0;
+  const GCAL_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
+  let gcalToken = null, gcalExpires = 0, gcalBusy = false;
 
   // one fixed event id per club, so adding again replaces the event instead of duplicating it
   const gcalEventId = club => 'jhgs' + [...new TextEncoder().encode(String(club.id))].map(b => b.toString(16).padStart(2, '0')).join('');
 
+  // resolves only with a token that belongs to the school account signed in to this site
   function getGcalToken() {
     if (gcalToken && Date.now() < gcalExpires) return Promise.resolve(gcalToken);
     return new Promise((resolve, reject) => {
-      if (!window.google?.accounts?.oauth2) return reject(new Error('Google sign-in has not loaded. Try again'));
-      google.accounts.oauth2.initTokenClient({
+      const oauth = window.google?.accounts?.oauth2;
+      if (!oauth) return reject(new Error('Google sign-in has not loaded. Try again'));
+      const wanted = String(state.user.email || '').toLowerCase();
+      oauth.initTokenClient({
         client_id: GOOGLE_CLIENT_ID,
-        scope: 'https://www.googleapis.com/auth/calendar.events',
-        login_hint: state.user.email,
-        callback: res => {
-          if (res.error) return reject(new Error('Calendar access was not allowed'));
+        scope: `openid email ${GCAL_SCOPE}`,
+        login_hint: wanted,
+        hd: ALLOWED_DOMAIN.slice(1),
+        callback: async res => {
+          if (res.error || !oauth.hasGrantedAllScopes(res, GCAL_SCOPE)) {
+            return reject(new Error('Calendar access was not allowed'));
+          }
+          try {
+            const who = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+              headers: { Authorization: `Bearer ${res.access_token}` }
+            });
+            if (!who.ok) throw new Error();
+            const email = String((await who.json()).email || '').toLowerCase();
+            if (email !== wanted) {
+              return reject(new Error(`Wrong Google account. Nothing was changed. Choose ${wanted}`));
+            }
+          } catch {
+            return reject(new Error('Could not check which Google account that was. Nothing was changed'));
+          }
           gcalToken = res.access_token;
           gcalExpires = Date.now() + (res.expires_in - 60) * 1000;
           resolve(gcalToken);
@@ -1417,40 +1422,68 @@
     return old.length;
   }
 
+  // adds or updates one club's weekly event. Returns true if it was already there.
+  async function putGcalEvent(club) {
+    if (!club.start_time || !club.end_time) throw new Error(`${club.name} has no set time, so it can't be added`);
+    const body = gcalEventBody(club);
+    let res = await gcalFetch('', 'POST', body);
+    const existed = res.status === 409;
+    if (existed) res = await gcalFetch(`/${body.id}`, 'PUT', body);
+    if (!res.ok) throw new Error(`Google Calendar error ${res.status}`);
+    const old = await removeOldGcalCopies(club);
+    return existed || old > 0;
+  }
+
+  // one calendar job at a time, so a double tap can't run it twice
+  async function runGcal(job) {
+    if (gcalBusy) return;
+    if (state.offline) { showToast('You are offline'); return; }
+    gcalBusy = true;
+    try {
+      await getGcalToken();
+      showToast(await job());
+    } catch (e) {
+      showToast(e.message);
+    } finally {
+      gcalBusy = false;
+    }
+  }
+
+  // the club dialog button: this club only
   async function saveToGcal(clubId) {
     const club = state.clubs.find(c => c.id === clubId);
     if (!club) return;
-    try {
-      await getGcalToken();
-      const body = gcalEventBody(club);
-      let res = await gcalFetch('', 'POST', body);
-      const existed = res.status === 409;
-      if (existed) res = await gcalFetch(`/${body.id}`, 'PUT', body);
-      if (!res.ok) throw new Error(`Google Calendar error ${res.status}`);
-      const old = await removeOldGcalCopies(club);
-      showToast(existed || old ? 'Google Calendar updated' : 'Added to Google Calendar');
-    } catch (e) {
-      showToast(e.message);
-    }
+    await runGcal(async () => {
+      const existed = await putGcalEvent(club);
+      return `${existed ? 'Updated' : 'Added'} ${club.name} in ${state.user.email}`;
+    });
+  }
+
+  // Settings: every club you've joined
+  async function syncFullCalendar() {
+    const clubs = myJoinedClubs();
+    if (!clubs.length) return showToast('Join a club first');
+    await runGcal(async () => {
+      const failed = [];
+      for (const club of clubs) {
+        try { await putGcalEvent(club); }
+        catch (e) { console.warn('Calendar sync failed:', club.name, e); failed.push(club.name); }
+      }
+      const done = clubs.length - failed.length;
+      const summary = `Synced ${done} ${done === 1 ? 'club' : 'clubs'} to ${state.user.email}`;
+      return failed.length ? `${summary}. Could not sync: ${failed.join(', ')}` : summary;
+    });
   }
 
   async function removeFromGcal(clubId) {
     const club = state.clubs.find(c => c.id === clubId);
     if (!club) return;
-    if (!GOOGLE_CLIENT_ID) {
-      window.open(`https://calendar.google.com/calendar/r/search?q=${encodeURIComponent(`${club.name} (JHGS)`)}`, '_blank');
-      showToast('Open the event and delete it, choosing "All events"');
-      return;
-    }
-    try {
-      await getGcalToken();
+    await runGcal(async () => {
       const res = await gcalFetch(`/${gcalEventId(club)}`, 'DELETE');
       if (!res.ok && res.status !== 404 && res.status !== 410) throw new Error(`Google Calendar error ${res.status}`);
       const old = await removeOldGcalCopies(club);
-      showToast(res.ok || old ? 'Removed from Google Calendar' : 'It was not in your Google Calendar');
-    } catch (e) {
-      showToast(e.message);
-    }
+      return res.ok || old ? `Removed ${club.name} from ${state.user.email}` : 'It was not in your Google Calendar';
+    });
   }
 
   /* ---------- starred friends ---------- */
@@ -1996,7 +2029,6 @@
         ${myJoinedClubs().length ? `<div class="seg">
           <button class="opt" onclick="saveScheduleImage()">Save image</button>
           <button class="opt" onclick="shareMySchedule()">Share link</button>
-          <button class="opt" onclick="exportIcs()">Add to calendar</button>
         </div>` : ''}
       </div>
       ${list.length ? `<div class="cards">${list.map(c => renderClubCard(c, { showDay: true })).join('')}</div>` : `<div class="empty box">Nothing joined yet.</div>`}`;
@@ -2063,6 +2095,7 @@
         ${block('Descriptions', '', seg('showDescriptions', [[true, 'Show'], [false, 'Hide']]))}
         ${block('Reminders', '', `<div class="seg"><button class="opt ${on ? 'on' : ''}" onclick="toggleNotifications()">${esc(notifStatusText())}</button></div>`)}
         ${block('Starred friends', 'Only you can see this list.', starredListHtml())}
+        ${block('Google Calendar', `Every club you've joined, added to ${esc(state.user.email)}.`, `<div class="seg"><button class="opt" onclick="syncFullCalendar()">Sync full calendar</button><button class="opt" onclick="exportIcs()">Download .ics</button></div>`)}
         ${block('Export', '', `<div class="seg"><button class="opt" onclick="exportFullTimetablePng()">Export full timetable</button><button class="opt" onclick="exportYourTimetablePng()">Export your timetable</button></div>`)}
         ${block('Reset', '', `<button class="btn sm" onclick="resetSettings()">Reset</button>`)}
       </div>`;
@@ -2356,14 +2389,9 @@
     gcBtn.innerHTML = `${logoImg(CLASSROOM_LOGO)} ${code ? 'Join Classroom' : 'Add Classroom code'}`;
     gcBtn.onclick = (e) => addToGoogleClassroom(clubId, e);
 
-    const cal = document.getElementById('modalGcalLink');
-    cal.innerHTML = `${logoImg(GCAL_LOGO)} Google Calendar`;
-    cal.href = buildGoogleCalUrl(club);
-    cal.onclick = null;
-    if (GOOGLE_CLIENT_ID) {
-      cal.innerHTML = `${logoImg(GCAL_LOGO)} Add or update`;
-      cal.onclick = (e) => { e.preventDefault(); saveToGcal(clubId); };
-    }
+    const cal = document.getElementById('modalGcalBtn');
+    cal.innerHTML = `${logoImg(GCAL_LOGO)} Add to Calendar`;
+    cal.onclick = () => saveToGcal(clubId);
     document.getElementById('modalGcalRemove').onclick = () => removeFromGcal(clubId);
 
     const back = returnDateFor(club);
