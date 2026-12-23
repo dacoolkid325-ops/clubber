@@ -720,14 +720,23 @@
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   // start and end are the first and last days off. resumes is the day school opens again.
+  // Includes bank holidays and staff (inset) days. Keep in date order.
+  // Source: https://www.jhgs.bucks.sch.uk/251/term-dates-1
   const SCHOOL_BREAKS = [
     { name: 'Christmas Break', start: '2026-12-17', end: '2027-01-03', resumes: 'Monday 4 January 2027' },
     { name: 'February Half Term', start: '2027-02-12', end: '2027-02-21', resumes: 'Monday 22 February 2027' },
     { name: 'Easter Break', start: '2027-03-25', end: '2027-04-11', resumes: 'Monday 12 April 2027' },
+    { name: 'Bank Holiday', start: '2027-05-03', end: '2027-05-03', resumes: 'Tuesday 4 May 2027' },
     { name: 'May Half Term', start: '2027-05-29', end: '2027-06-06', resumes: 'Monday 7 June 2027' },
     { name: 'Summer Holiday', start: '2027-07-16', end: '2027-09-05', resumes: 'Monday 6 September 2027' },
     { name: 'October Half Term', start: '2027-10-22', end: '2027-10-31', resumes: 'Monday 1 November 2027' },
-    { name: 'Christmas Break', start: '2027-12-17', end: '2028-01-02', resumes: 'January 2028' }
+    { name: 'Staff Days', start: '2027-11-19', end: '2027-11-22', resumes: 'Tuesday 23 November 2027' },
+    { name: 'Christmas Break', start: '2027-12-17', end: '2028-01-03', resumes: 'Tuesday 4 January 2028' },
+    { name: 'February Half Term', start: '2028-02-11', end: '2028-02-20', resumes: 'Monday 21 February 2028' },
+    { name: 'Easter Break', start: '2028-03-31', end: '2028-04-17', resumes: 'Tuesday 18 April 2028' },
+    { name: 'Bank Holiday', start: '2028-05-01', end: '2028-05-01', resumes: 'Tuesday 2 May 2028' },
+    { name: 'May Half Term', start: '2028-05-27', end: '2028-06-04', resumes: 'Monday 5 June 2028' },
+    { name: 'Summer Holiday', start: '2028-07-18', end: '2028-08-31', resumes: 'September 2028' }
   ];
 
   const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
@@ -893,7 +902,7 @@
     return `<img class="${cls}" src="${src}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`;
   }
 
-  function getActiveBreak(dateStr = new Date().toISOString().split('T')[0]) {
+  function getActiveBreak(dateStr = ukNow().date) {
     return SCHOOL_BREAKS.find(b => dateStr >= b.start && dateStr <= b.end) || null;
   }
   // "CS1" / "12" / "S4A" are rooms, so say "Room CS1". "Wycombe Leisure Centre" is a venue, so leave it alone.
@@ -1337,7 +1346,7 @@
   const GCAL_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
   let gcalToken = null, gcalExpires = 0, gcalBusy = false;
 
-  // one fixed event id per club, so adding again replaces the event instead of duplicating it
+  // every event for a club has this id, or this id followed by 'v' and a number
   const gcalEventId = club => 'jhgs' + [...new TextEncoder().encode(String(club.id))].map(b => b.toString(16).padStart(2, '0')).join('');
 
   // resolves only with a token that belongs to the school account signed in to this site
@@ -1387,8 +1396,8 @@
     return res;
   }
 
-  function gcalEventBody(club) {
-    const start = returnDateFor(club) || getSessionDateForDay(club.day_of_week);
+  function gcalEventBody(club, from) {
+    const start = from || returnDateFor(club) || getSessionDateForDay(club.day_of_week);
     const summer = SCHOOL_BREAKS.filter(b => b.name === 'Summer Holiday' && b.start > start)[0];
     const until = summer ? addDaysIso(summer.start, -1) : addDaysIso(start, 365);
     const hm = t => String(t).slice(0, 5);
@@ -1398,8 +1407,8 @@
     if (skip.length) recurrence.push(`EXDATE;TZID=Europe/London:${skip.join(',')}`);
     const code = getClassroomCode(club);
     return {
-      id: gcalEventId(club),
       status: 'confirmed',
+      extendedProperties: { private: { jhgsClub: String(club.id) } },
       summary: `${club.name} (JHGS)`,
       location: isRoomCode(club.room) ? `Room ${club.room}, John Hampden Grammar School` : club.room,
       description: [club.description, code ? `Google Classroom code: ${code}` : '', club.staff_lead ? `Led by ${club.staff_lead}` : ''].filter(Boolean).join('\n'),
@@ -1409,29 +1418,70 @@
     };
   }
 
-  // deletes copies made with the old "add" link, matched on the exact event title
-  async function removeOldGcalCopies(club) {
-    const title = `${club.name} (JHGS)`;
-    const res = await gcalFetch(`?maxResults=250&q=${encodeURIComponent(title)}`);
-    if (!res.ok) throw new Error(`Google Calendar error ${res.status}`);
-    const old = ((await res.json()).items || []).filter(e => e.summary === title && e.id !== gcalEventId(club) && !e.recurringEventId);
-    for (const e of old) {
-      const del = await gcalFetch(`/${e.id}`, 'DELETE');
-      if (!del.ok && del.status !== 410) throw new Error(`Google Calendar error ${del.status}`);
+  // every event in the calendar for this club, including copies made with the old "add" link
+  async function findGcalEvents(club) {
+    const base = gcalEventId(club), title = `${club.name} (JHGS)`, tz = 'timeZone=Europe%2FLondon';
+    const found = new Map();
+    const read = async path => {
+      const res = await gcalFetch(path);
+      if (res.status === 404 || res.status === 410) return;
+      if (!res.ok) throw new Error(`Google Calendar error ${res.status}`);
+      const data = await res.json();
+      for (const e of data.items || [data]) {
+        const ours = e.id === base || String(e.id).startsWith(`${base}v`);
+        if (e.status !== 'cancelled' && !e.recurringEventId && (ours || e.summary === title)) found.set(e.id, e);
+      }
+    };
+    await read(`/${base}?${tz}`);
+    await read(`?maxResults=250&${tz}&privateExtendedProperty=${encodeURIComponent(`jhgsClub=${club.id}`)}`);
+    await read(`?maxResults=250&${tz}&q=${encodeURIComponent(title)}`);
+    return [...found.values()];
+  }
+
+  const gcalStamp = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+  // true if a weekly event still has sessions to come
+  function gcalIsLive(e) {
+    const rule = (e.recurrence || []).find(r => r.startsWith('RRULE:'));
+    if (!rule) return false;
+    const until = /UNTIL=([0-9TZ]+)/.exec(rule)?.[1];
+    return !until || until > gcalStamp(Date.now());
+  }
+
+  // stops an event from now on and keeps sessions that have already happened. Returns true if it changed anything.
+  async function endGcalEvent(e) {
+    const now = Date.now();
+    let res;
+    if (Date.parse(e.start.dateTime || e.start.date) > now) {
+      res = await gcalFetch(`/${e.id}`, 'DELETE');
+      if (res.status === 404 || res.status === 410) return false;
+    } else if (gcalIsLive(e)) {
+      const recurrence = e.recurrence.map(r => r.startsWith('RRULE:')
+        ? `${r.replace(/;(UNTIL|COUNT)=[^;]*/g, '')};UNTIL=${gcalStamp(now)}`
+        : r);
+      res = await gcalFetch(`/${e.id}`, 'PATCH', { recurrence });
+    } else {
+      return false;
     }
-    return old.length;
+    if (!res.ok) throw new Error(`Google Calendar error ${res.status}`);
+    return true;
   }
 
   // adds or updates one club's weekly event. Returns true if it was already there.
   async function putGcalEvent(club) {
     if (!club.start_time || !club.end_time) throw new Error(`${club.name} has no set time, so it can't be added`);
-    const body = gcalEventBody(club);
-    let res = await gcalFetch('', 'POST', body);
-    const existed = res.status === 409;
-    if (existed) res = await gcalFetch(`/${body.id}`, 'PUT', body);
+    const events = await findGcalEvents(club);
+    const hm = t => String(t).slice(0, 5);
+    // same day and time: update it where it is, so past sessions stay
+    const same = returnDateFor(club) ? null : events.find(e => gcalIsLive(e) && e.start.dateTime
+      && dayNameOf(e.start.dateTime.slice(0, 10)) === club.day_of_week
+      && e.start.dateTime.slice(11, 16) === hm(club.start_time)
+      && e.end.dateTime.slice(11, 16) === hm(club.end_time));
+    for (const e of events) if (e !== same) await endGcalEvent(e);
+    const res = same
+      ? await gcalFetch(`/${same.id}`, 'PATCH', gcalEventBody(club, same.start.dateTime.slice(0, 10)))
+      : await gcalFetch('', 'POST', { id: `${gcalEventId(club)}v${Date.now()}`, ...gcalEventBody(club) });
     if (!res.ok) throw new Error(`Google Calendar error ${res.status}`);
-    const old = await removeOldGcalCopies(club);
-    return existed || old > 0;
+    return events.some(gcalIsLive);
   }
 
   // one calendar job at a time, so a double tap can't run it twice
@@ -1475,14 +1525,16 @@
     });
   }
 
+  // removes this club from now on. Past sessions stay in the calendar.
   async function removeFromGcal(clubId) {
     const club = state.clubs.find(c => c.id === clubId);
     if (!club) return;
     await runGcal(async () => {
-      const res = await gcalFetch(`/${gcalEventId(club)}`, 'DELETE');
-      if (!res.ok && res.status !== 404 && res.status !== 410) throw new Error(`Google Calendar error ${res.status}`);
-      const old = await removeOldGcalCopies(club);
-      return res.ok || old ? `Removed ${club.name} from ${state.user.email}` : 'It was not in your Google Calendar';
+      let changed = false;
+      for (const e of await findGcalEvents(club)) changed = (await endGcalEvent(e)) || changed;
+      return changed
+        ? `Removed upcoming ${club.name} sessions from ${state.user.email}`
+        : `No upcoming ${club.name} sessions in your calendar`;
     });
   }
 
