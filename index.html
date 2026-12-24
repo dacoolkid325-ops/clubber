@@ -705,6 +705,24 @@
   </div>
 </div>
 
+<!-- NOT IN TODAY DIALOG -->
+<div id="notInModal" class="overlay" onclick="if(event.target===this) closeNotIn()">
+  <div class="dialog narrow">
+    <div class="dlg-title">
+      <h2>Not in today?</h2>
+      <button class="icon-btn" onclick="closeNotIn()" aria-label="Close">&times;</button>
+    </div>
+    <p id="notInText" style="margin-bottom:14px"></p>
+    <label style="display:flex;gap:8px;align-items:center;margin-bottom:18px">
+      <input id="notInCal" type="checkbox" checked> Also cancel today in Google Calendar
+    </label>
+    <div class="action-row">
+      <button class="btn" onclick="closeNotIn()">Cancel</button>
+      <button class="btn primary" onclick="confirmNotIn()">I'm not in</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
@@ -1538,6 +1556,123 @@
     });
   }
 
+  /* ---------- not in today ---------- */
+  // Leaves today's session of every joined club, books the next one, and cancels only today in Google Calendar.
+  let notInBusy = false;
+  let notInRetry = { date: '', ids: [] }; // clubs already left whose calendar cancel failed
+
+  const notInButton = () => `<button class="opt" onclick="openNotIn()">I'm not in today</button>`;
+
+  function todaysClubs() {
+    const today = ukNow().date;
+    if (getActiveBreak(today)) return [];
+    const retry = notInRetry.date === today ? notInRetry.ids : [];
+    return state.clubs.filter(c => c.day_of_week === dayNameOf(today) && (retry.includes(c.id) ||
+      state.attendances.some(r => r.club_id === c.id && r.user_id === state.user.id && r.session_date === today)));
+  }
+
+  function nextDateAfter(date) {
+    let d = addDaysIso(date, 7);
+    while (getActiveBreak(d)) d = addDaysIso(d, 7);
+    return d;
+  }
+
+  function openNotIn() {
+    if (state.offline) { showToast('You are offline'); return; }
+    const brk = getActiveBreak();
+    if (brk) { showToast(`It's the ${brk.name}, so there are no clubs today`); return; }
+    const clubs = todaysClubs();
+    if (!clubs.length) { showToast("You're not down for any clubs today"); return; }
+    const back = nextDateAfter(ukNow().date);
+    document.getElementById('notInText').textContent =
+      `You'll leave ${clubs.map(c => c.name).join(', ')} for today and be added back on ${dateShort(back)}.`;
+    document.getElementById('notInModal').classList.add('open');
+  }
+  function closeNotIn() { document.getElementById('notInModal').classList.remove('open'); }
+
+  async function confirmNotIn() {
+    closeNotIn();
+    if (notInBusy) return;
+    const clubs = todaysClubs();
+    if (!clubs.length) return;
+    notInBusy = true;
+
+    // ask Google straight away, while this still counts as a click, or the sign-in pop-up gets blocked
+    const wantCal = document.getElementById('notInCal').checked;
+    const auth = wantCal ? getGcalToken().then(() => null, e => e) : null;
+
+    try {
+      const today = ukNow().date;
+      const back = nextDateAfter(today);
+      const left = [], failed = [];
+
+      for (const club of clubs) {
+        const mine = date => state.attendances.find(r => r.club_id === club.id && r.user_id === state.user.id && r.session_date === date);
+        // book the return first, so a failure never drops you from the club altogether
+        if (!mine(back)) {
+          const { error } = await sb.from('club_rsvps').insert({ club_id: club.id, user_id: state.user.id, session_date: back });
+          if (error && error.code !== '23505') { console.warn(error); failed.push(club.name); continue; }
+        }
+        const now = mine(today);
+        if (now) {
+          const { error } = await sb.from('club_rsvps').delete().eq('id', now.id);
+          if (error) { console.warn(error); failed.push(club.name); continue; }
+        }
+        left.push(club);
+      }
+
+      await loadAttendances();
+      renderApp();
+      if (state.activeModalClubId) openClubModal(state.activeModalClubId);
+
+      const parts = [];
+      if (left.length) parts.push(`Not in today. Back on ${dateShort(back)}`);
+      if (failed.length) parts.push(`Could not update: ${failed.join(', ')}`);
+
+      if (wantCal && left.length) {
+        const authError = await auth;
+        const calFailed = [];
+        let cancelled = 0;
+        for (const club of left) {
+          if (authError) { calFailed.push(club); continue; }
+          try { cancelled += await cancelGcalDay(club, today); }
+          catch (e) { console.warn('Calendar cancel failed:', club.name, e); calFailed.push(club); }
+        }
+        notInRetry = { date: today, ids: calFailed.map(c => c.id) };
+        if (calFailed.length) {
+          parts.push(`Calendar not updated${authError ? ` (${authError.message})` : ''}. Press the button again to retry`);
+        } else {
+          parts.push(cancelled ? "Removed today from your calendar" : 'Nothing in your calendar for today');
+        }
+      }
+      showToast(parts.join('. '));
+    } finally {
+      notInBusy = false;
+    }
+  }
+
+  // cancels this club's event on one date only. The weekly series carries on. Returns how many were cancelled.
+  async function cancelGcalDay(club, date) {
+    const onDate = e => String(e.start?.dateTime || e.start?.date || '').slice(0, 10) === date;
+    const range = `timeMin=${addDaysIso(date, -1)}T00:00:00Z&timeMax=${addDaysIso(date, 2)}T00:00:00Z&timeZone=Europe%2FLondon`;
+    let count = 0;
+    for (const event of await findGcalEvents(club)) {
+      let targets = [event];
+      if (event.recurrence) {
+        const res = await gcalFetch(`/${event.id}/instances?${range}`);
+        if (!res.ok) throw new Error(`Google Calendar error ${res.status}`);
+        targets = (await res.json()).items || [];
+      }
+      for (const t of targets.filter(onDate)) {
+        const res = await gcalFetch(`/${t.id}`, 'DELETE');
+        if (res.status === 404 || res.status === 410) continue;
+        if (!res.ok) throw new Error(`Google Calendar error ${res.status}`);
+        count++;
+      }
+    }
+    return count;
+  }
+
   /* ---------- starred friends ---------- */
   const starKey = () => `jhgs_starred_${state.user?.id}`;
   const starInfoKey = () => `jhgs_starred_info_${state.user?.id}`;
@@ -2045,7 +2180,7 @@
       <div class="page-head"><div>
         <h1>${day}</h1>
         <p>${weekend ? 'Weekend, so this is Monday. ' : ''}${countLabel(list.length)}</p>
-      </div></div>
+      </div>${weekend ? '' : `<div class="seg">${notInButton()}</div>`}</div>
       ${list.length ? clubGroups(list, false) : '<div class="empty box">No clubs found.</div>'}`;
   }
 
@@ -2079,6 +2214,7 @@
       <div class="page-head">
         <div><h1>My clubs</h1><p>${countLabel(list.length)}${brk ? `. Back ${esc(brk.resumes)}` : ''}</p></div>
         ${myJoinedClubs().length ? `<div class="seg">
+          ${notInButton()}
           <button class="opt" onclick="saveScheduleImage()">Save image</button>
           <button class="opt" onclick="shareMySchedule()">Share link</button>
         </div>` : ''}
