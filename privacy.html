@@ -1,94 +1,614 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light" data-mode="light">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Privacy Policy – JHGS Clubs</title>
-  <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      line-height: 1.6;
-      color: #1f2937;
-      max-width: 720px;
-      margin: 40px auto;
-      padding: 0 20px;
-      background-color: #f9fafb;
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Privacy Policy | JHGS Clubs</title>
+<meta name="description" content="How JHGS Clubs collects, uses and protects your information.">
+<meta name="application-version" content="2.0">
+<link rel="canonical" href="https://dacoolkid325.cloud-ip.cc/privacy.html">
+<link rel="icon" href="/favicon.ico?v=3" sizes="any">
+<link rel="manifest" href="./site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F6F3EC; --surface: #FFFFFF; --surface2: #EFEBE2; --border: #DDD7C9;
+    --text: #1B2430; --muted: #6B7280;
+    --accent: #C59B27; --accent-ink: #161B22;
+    --danger: #B3261E; --warn: #8A5A00; --ok: #2B7A4B;
+    --font-ui: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-head: 'Newsreader', Georgia, 'Times New Roman', serif;
+    --r: 6px;
+    color-scheme: light;
+  }
+  [data-theme="dark"]  { --bg: #11161D; --surface: #1A212B; --surface2: #232C38; --border: #2E3846; --text: #E8EBEF; --muted: #94A0B0; }
+  [data-theme="space"] { --bg: #000000; --surface: #0B0B0C; --surface2: #151517; --border: #242428; --text: #EDEDEF; --muted: #8C8C94; }
+  [data-theme="custom"] {
+    --surface2: color-mix(in srgb, var(--text) 7%, var(--surface));
+    --border: color-mix(in srgb, var(--text) 16%, var(--bg));
+    --muted: color-mix(in srgb, var(--text) 58%, var(--bg));
+  }
+  [data-mode="dark"] { --danger: #F1887E; --warn: #E8B95B; --ok: #62C48D; }
+
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-ui); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  h1, h2, h3, h4, p { margin: 0; }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); }
+
+  /* ---------- shared controls ---------- */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: var(--r); padding: 9px 14px; font-weight: 600; font-size: 13.5px; text-decoration: none; }
+  .btn:hover { border-color: var(--muted); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.primary:hover { filter: brightness(.94); }
+  .btn.sm { padding: 6px 11px; font-size: 12.5px; }
+  .btn.full { width: 100%; }
+  .btn img, .logo16 { width: 18px; height: 18px; object-fit: contain; flex: none; }
+  .link { background: none; border: 0; padding: 0; font-size: 12.5px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border); }
+  .link:hover { color: var(--text); text-decoration-color: currentColor; }
+  .opt { border: 1px solid var(--border); background: transparent; border-radius: 5px; padding: 7px 11px; text-align: left; font-size: 13px; color: var(--muted); }
+  .opt:hover { color: var(--text); border-color: var(--muted); }
+  .opt.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .input, .select { width: 100%; padding: 8px 10px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--r); font: inherit; }
+  .input:focus, .select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  textarea.input { resize: vertical; }
+  label.lbl { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .chip { font-size: 12px; padding: 1px 8px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); }
+  .chip.strong { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .chip.code { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--text); }
+  .icon-btn { width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: none; border-radius: 5px; color: var(--muted); font-size: 22px; line-height: 1; }
+  .icon-btn:hover { background: var(--surface2); color: var(--text); }
+
+  /* ---------- sign in ---------- */
+  .gate { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+  .gate-card { width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 34px 32px 30px; }
+  .gate-logo { width: 64px; height: 64px; border: 1px solid var(--border); border-radius: 8px; background: #fff; display: grid; place-items: center; overflow: hidden; margin-bottom: 22px; color: #0F2439; }
+  .gate-logo img { width: 100%; height: 100%; object-fit: contain; padding: 5px; }
+  .gate h1 { font-family: var(--font-head); font-size: 36px; font-weight: 500; letter-spacing: -.02em; line-height: 1.05; }
+  .gate .sub { color: var(--muted); margin-top: 6px; }
+  .gate .err { margin-top: 18px; padding: 10px 12px; border: 1px solid var(--danger); border-radius: var(--r); color: var(--danger); font-size: 12.5px; }
+  .gbtn { margin-top: 26px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 11px 16px; border-radius: var(--r); background: #fff; color: #1f1f1f; border: 1px solid #c9c9c9; font-weight: 500; }
+  .gbtn:hover { background: #f6f6f6; }
+  .gate .fine { margin-top: 14px; font-size: 12px; color: var(--muted); }
+
+  /* ---------- shell ---------- */
+  .app { display: flex; min-height: 100vh; }
+  .side { width: 232px; flex: none; position: sticky; top: 0; height: 100vh; height: 100dvh; align-self: flex-start; display: flex; flex-direction: column; background: var(--surface); overflow-y: auto; border-right: 1px solid var(--border); z-index: 40; }
+  .brand { display: flex; align-items: center; gap: 11px; padding: 20px 18px 18px; }
+  .brand-mark { width: 36px; height: 36px; flex: none; border: 1px solid var(--border); border-radius: 6px; background: #fff; display: grid; place-items: center; overflow: hidden; color: #0F2439; }
+  .brand-mark img { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
+  .brand-name { font-family: var(--font-head); font-size: 20px; font-weight: 600; letter-spacing: -.01em; line-height: 1.05; }
+  .brand-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .side-close { margin-left: auto; display: none; }
+  .nav { padding: 2px 10px; display: flex; flex-direction: column; gap: 1px; }
+  .nav-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 8px 10px; border: 0; border-left: 3px solid transparent; background: none; border-radius: 4px; text-align: left; font-weight: 500; color: var(--muted); }
+  .nav-btn:hover { background: var(--surface2); color: var(--text); }
+  .nav-btn.active { background: var(--surface2); color: var(--text); font-weight: 600; border-left-color: var(--accent); }
+  .count { font-size: 12px; font-variant-numeric: tabular-nums; }
+  .count.alert { background: var(--accent); color: var(--accent-ink); border-radius: 9px; padding: 0 7px; font-weight: 700; }
+  .year { margin: 16px 18px 0; padding-top: 14px; border-top: 1px solid var(--border); }
+  .year-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 9px; }
+  .year-row span { font-size: 12px; color: var(--muted); }
+  .year-row strong { font-family: var(--font-head); font-size: 18px; font-weight: 600; }
+  .opts { display: flex; flex-direction: column; gap: 5px; }
+  .side-foot { margin-top: auto; padding: 14px 18px 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; }
+  .profile { display: flex; align-items: center; gap: 10px; }
+  .profile img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--surface2); flex: none; }
+  .profile .who { min-width: 0; flex: 1; }
+  .profile .nm { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .profile .yr { font-size: 11.5px; color: var(--muted); }
+  .signout { border: 0; background: none; font-size: 12px; color: var(--muted); padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
+  .signout:hover { color: var(--danger); }
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 30; display: none; }
+  .scrim.open { display: block; }
+
+  .wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: 12px 28px; background: var(--bg); border-bottom: 1px solid var(--border); min-height: 57px; }
+  .wrap > main { flex: 1; }
+  .site-foot { margin-top: 40px; padding: 16px; text-align: center; font-size: 12.5px; color: var(--muted); }
+  .site-foot a { color: inherit; text-underline-offset: 3px; }
+  .menu-btn { display: none; }
+  .tools { display: flex; gap: 10px; flex: 1; align-items: center; }
+  .search { position: relative; flex: 1; max-width: 400px; }
+  .search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--muted); pointer-events: none; }
+  .search .input { padding-left: 32px; }
+  .tools .select { width: auto; }
+  .strip { padding: 16px 28px 0; }
+  .banner, .notice { display: flex; gap: 10px; align-items: baseline; padding: 10px 14px; border: 1px solid var(--border); border-left: 3px solid var(--accent); background: var(--surface); border-radius: var(--r); font-size: 13.5px; margin-bottom: 8px; }
+  .notice { border-left-color: var(--warn); font-size: 13px; }
+  .notice.cancel { border-left-color: var(--danger); }
+  .notice .tag { flex: none; font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 3px; background: var(--surface2); }
+  main { padding: 26px 28px 70px; max-width: 1560px; width: 100%; margin: 0 auto; }
+
+  .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+  .page-head h1 { font-family: var(--font-head); font-size: 34px; font-weight: 500; letter-spacing: -.02em; line-height: 1.1; }
+  .page-head p { color: var(--muted); margin-top: 4px; }
+
+  /* ---------- timetable ---------- */
+  .tt-cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px; align-items: start; }
+  @media (max-width: 1380px) { .tt-cols { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }
+  .day-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--text); padding-bottom: 7px; margin-bottom: 14px; }
+  .day-head h2, .day-label h2 { font-family: var(--font-head); font-size: 22px; font-weight: 500; letter-spacing: -.01em; }
+  .day-head span, .day-label span { font-size: 12px; color: var(--muted); }
+  .today-tag { font-family: var(--font-ui); font-style: normal; font-size: 11px; font-weight: 600; background: var(--accent); color: var(--accent-ink); padding: 1px 7px; border-radius: 3px; margin-left: 8px; vertical-align: 3px; }
+  .slot { margin-bottom: 18px; }
+  .slot-label { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .slot-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .day-row { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 24px; padding: 20px 0; border-top: 1px solid var(--border); }
+  .day-row:first-child { border-top: 2px solid var(--text); }
+  .day-label { padding-top: 2px; }
+  .day-label span { display: block; margin-top: 2px; }
+  @media (max-width: 760px) { .day-row { grid-template-columns: 1fr; gap: 12px; } }
+  .empty { font-size: 13px; color: var(--muted); padding: 8px 0; }
+  .empty.box { border: 1px dashed var(--border); border-radius: var(--r); padding: 22px; text-align: center; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; align-items: stretch; }
+  .cards.stack { grid-template-columns: 1fr; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; transition: border-color .12s; }
+  .card:hover { border-color: var(--muted); }
+  .card.going { box-shadow: inset 3px 0 0 var(--accent); }
+  .card.dim { opacity: .42; }
+  [data-density="compact"] .card { padding: 9px 11px; gap: 5px; }
+  .club-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .club-top h4 { font-size: 14.5px; font-weight: 600; line-height: 1.3; flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+  .room { flex: 0 1 auto; min-width: 0; max-width: 100%; font-size: 12px; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; line-height: 1.35; overflow-wrap: anywhere; text-align: right; }
+  .club-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12.5px; color: var(--muted); }
+  .club-meta .code { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--text); }
+  .club-desc { font-size: 13px; color: var(--muted); white-space: pre-line; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; }
+  .club-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 9px; border-top: 1px solid var(--border); }
+  .join { border: 1px solid var(--border); background: var(--surface2); border-radius: 4px; padding: 3px 13px; font-size: 12.5px; font-weight: 600; }
+  .join:hover { border-color: var(--accent); }
+  .join.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+  /* ---------- settings ---------- */
+  .club-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex: 0 1 46%; min-width: 0; }
+  .club-badges.cat { flex: 0 0 auto; }
+  .cat .room { white-space: nowrap; }
+  .return-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
+  .fpill { border: 0; font: inherit; font-size: 11.5px; font-weight: 600; line-height: 20px; padding: 0 7px; border-radius: 4px; background: var(--accent); color: var(--accent-ink); white-space: nowrap; }
+  .star { border: 0; background: none; padding: 2px 7px; font-size: 19px; line-height: 1; color: var(--muted); border-radius: 4px; }
+  .star:hover { color: var(--text); background: var(--surface2); }
+  .star.on { color: var(--accent); }
+  .fg small { display: block; font-size: 11.5px; margin-top: 2px; color: var(--muted); font-weight: 500; }
+  .avs { display: flex; flex: none; }
+  .av { position: relative; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--surface); background: var(--surface2); color: var(--muted); font-size: 10px; font-weight: 600; display: grid; place-items: center; margin-left: -7px; overflow: hidden; }
+  .av:first-child { margin-left: 0; }
+  .av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .av.more { font-size: 9.5px; }
+  .going-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .trend { border-top: 2px solid var(--text); max-width: 860px; }
+  .trend-row { display: flex; align-items: center; gap: 16px; padding: 14px 4px; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .trend-row:hover { background: var(--surface2); }
+  .rank { width: 30px; flex: none; font-family: var(--font-head); font-size: 26px; font-weight: 500; text-align: center; }
+  .trend-main { flex: 1; min-width: 0; }
+  .trend-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 7px; }
+  .trend-top h4 { font-size: 15px; font-weight: 600; }
+  .trend-top .muted { font-size: 12.5px; }
+  .bar { height: 5px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .num { width: 34px; flex: none; text-align: right; font-family: var(--font-head); font-size: 24px; font-weight: 500; }
+  .next-up { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px 18px; margin-bottom: 24px; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--r); }
+  .nu-label { font-size: 12px; color: var(--muted); }
+  .nu-head { font-family: var(--font-head); font-size: 26px; font-weight: 500; letter-spacing: -.015em; line-height: 1.2; margin-top: 2px; }
+  .nu-sub { color: var(--muted); margin-top: 2px; }
+  .page-head .seg { align-self: flex-end; }
+  .free-grid { display: grid; grid-template-columns: 110px repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--border); border-left: 1px solid var(--border); border-radius: var(--r); background: var(--surface); margin-bottom: 30px; overflow: hidden; }
+  .fg { padding: 10px 12px; min-height: 50px; border: 0; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: 13px; text-align: left; background: none; color: var(--text); }
+  .fg.head { min-height: 0; font-weight: 600; color: var(--muted); background: var(--surface2); }
+  .fg.day { font-weight: 600; background: var(--surface2); }
+  .fg.busy { background: var(--surface2); color: var(--muted); }
+  .fg.busy div { line-height: 1.35; }
+  .fg.free { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); font-weight: 600; cursor: pointer; }
+  .fg.free:hover { background: color-mix(in srgb, var(--accent) 28%, var(--surface)); }
+  .fg.none { color: var(--muted); }
+  @media (max-width: 700px) { .free-grid { grid-template-columns: 74px repeat(3, minmax(0, 1fr)); } .fg { padding: 8px 6px; font-size: 12px; } }
+  .cmp-row { display: grid; grid-template-columns: 96px 1fr 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .cmp-row.head { color: var(--muted); font-size: 12px; font-weight: 600; padding-top: 0; }
+  .cmp-row .when { color: var(--muted); }
+  .cmp-row .chip { margin-top: 4px; display: inline-block; }
+  .settings { max-width: 780px; }
+  .set-block { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 20px; padding: 22px 0; border-top: 1px solid var(--border); }
+  .set-block:first-of-type { border-top: 2px solid var(--text); }
+  .set-block h3 { font-size: 14px; font-weight: 600; }
+  .set-block p { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  @media (max-width: 700px) { .set-block { grid-template-columns: 1fr; gap: 12px; } }
+  .seg { display: flex; flex-wrap: wrap; gap: 7px; }
+  .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+  .theme { border: 1px solid var(--border); border-radius: var(--r); padding: 7px; background: var(--surface); text-align: left; font-size: 13px; font-weight: 500; }
+  .theme.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .theme .pv { height: 56px; border-radius: 4px; padding: 9px; display: flex; flex-direction: column; gap: 5px; margin-bottom: 7px; border: 1px solid rgba(128,128,128,.3); }
+  .theme .pv i { display: block; height: 6px; border-radius: 2px; }
+  .swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+  .sw { width: 28px; height: 28px; border-radius: 50%; padding: 0; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border); }
+  .sw.on { box-shadow: 0 0 0 2px var(--text); }
+  .pickers { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; }
+  .picker { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  input[type="color"] { width: 36px; height: 28px; padding: 0; border: 1px solid var(--border); border-radius: 4px; background: none; cursor: pointer; }
+
+  /* ---------- admin ---------- */
+  .admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  @media (max-width: 1000px) { .admin-grid { grid-template-columns: 1fr; } }
+  .panel { border: 1px solid var(--border); background: var(--surface); border-radius: var(--r); padding: 18px; }
+  .panel h2 { font-family: var(--font-head); font-size: 21px; font-weight: 500; margin-bottom: 14px; }
+  .stackv { display: flex; flex-direction: column; gap: 10px; }
+  .sub-item { padding: 12px; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg); font-size: 13px; display: flex; flex-direction: column; gap: 5px; }
+  .sub-item .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .sub-item .gc { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
+  .sub-item .acts { display: flex; gap: 8px; padding-top: 4px; }
+
+  /* ---------- suggested clubs ---------- */
+  .sug-by { font-size: 12.5px; color: var(--muted); }
+  .sug-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: auto; padding-top: 9px; border-top: 1px solid var(--border); }
+  .votes { display: flex; align-items: center; gap: 6px; }
+  .vote { border: 1px solid var(--border); background: var(--surface2); border-radius: 4px; padding: 3px 10px; font-size: 12.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .vote:hover { border-color: var(--muted); color: var(--text); }
+  .vote.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .sug-actions { display: flex; align-items: center; gap: 12px; }
+  #ncCustomWrap { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #ncCustomWrap.hidden { display: none !important; }
+  .field-hint { display: block; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+  .rep-item { padding: 8px 0; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted); }
+  .rep-item:first-of-type { border-top: 0; }
+
+  /* ---------- modals ---------- */
+  .overlay { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.55); }
+  .overlay.open { display: flex; }
+  .dialog { width: 100%; max-width: 520px; max-height: 90vh; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 18px 50px rgba(0,0,0,.28); overflow: hidden; }
+  .dialog.narrow { max-width: 440px; padding: 22px; overflow-y: auto; }
+  .dialog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 22px 22px 16px; border-bottom: 1px solid var(--border); }
+  .dialog-head h2 { font-family: var(--font-head); font-size: 26px; font-weight: 500; letter-spacing: -.015em; line-height: 1.15; }
+  .dialog-head p { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .dialog-body { padding: 20px 22px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+  .dialog-body .desc { white-space: pre-line; line-height: 1.6; }
+  .actions { display: flex; flex-direction: column; gap: 8px; }
+  .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .action-row .btn { padding: 8px 10px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .cal-links { display: flex; justify-content: center; gap: 18px; padding-top: 2px; }
+  .people-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .people-head h3 { font-size: 13px; font-weight: 600; }
+  .people-head span { font-size: 12.5px; color: var(--muted); }
+  .people { max-height: 220px; overflow-y: auto; }
+  .person { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+  .person:last-child { border-bottom: 0; }
+  .person img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--surface2); }
+  .person .nm { font-size: 13px; font-weight: 500; }
+  .person .yr { font-size: 12px; color: var(--muted); }
+  .form { display: flex; flex-direction: column; gap: 14px; }
+  .form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dlg-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .dlg-title h2 { font-family: var(--font-head); font-size: 24px; font-weight: 500; }
+
+  .toast { position: fixed; right: 20px; bottom: 20px; z-index: 80; max-width: 420px; padding: 11px 16px; border-radius: var(--r); background: var(--text); color: var(--bg); font-size: 13px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,.25); display: none; }
+  .toast.show { display: block; }
+
+  /* ---------- small screens ---------- */
+  @media (max-width: 900px) {
+    .side { position: fixed; left: 0; top: 0; transform: translateX(-100%); transition: transform .18s ease; }
+    .side.open { transform: none; }
+    .side-close { display: grid; }
+    .menu-btn { display: grid; }
+    .topbar, .strip, main { padding-left: 16px; padding-right: 16px; }
+    .tools .select { display: none; }
+    .page-head h1 { font-size: 28px; }
+  }
+  /* ---------- backgrounds ---------- */
+  html[data-backdrop] body { background: transparent; }
+  html[data-backdrop] body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--backdrop); pointer-events: none; }
+  html[data-backdrop] .topbar { background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+
+  /* ---------- popups, undo bar ---------- */
+  #aiModal { z-index: 55; }
+  #popModal { z-index: 60; }
+  #errModal { z-index: 70; }
+  .pop-body { display: flex; flex-direction: column; gap: 12px; }
+  .pop-body .people { max-height: 320px; }
+  .pop-buttons { justify-content: flex-end; margin-top: 18px; }
+  .dlg-title p { font-size: 12.5px; }
+  .undo { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 75; display: none; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 24px); padding: 10px 14px; border-radius: var(--r); background: var(--text); color: var(--bg); font-size: 13px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .undo.show { display: flex; }
+  .undo button { border: 1px solid color-mix(in srgb, var(--bg) 45%, transparent); background: none; color: inherit; border-radius: 4px; padding: 3px 11px; font-weight: 700; }
+  .undo.show ~ .toast { bottom: 82px; }
+
+  /* ---------- themes, fonts, pictures ---------- */
+  .ai-btn { width: 30px; height: 30px; display: inline-grid; place-items: center; vertical-align: middle; margin-left: 6px; border: 1px solid var(--border); background: var(--surface); border-radius: 6px; color: var(--accent); }
+  .ai-btn:hover { border-color: var(--accent); }
+  .ai-btn svg { width: 18px; height: 18px; }
+  .row-gap { margin-top: 12px; }
+  .saved { display: flex; flex-direction: column; margin-top: 12px; }
+  .saved-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid var(--border); }
+  .saved-row .nm { flex: 1 1 140px; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .saved-row small { display: block; font-weight: 400; color: var(--muted); }
+  .font-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); }
+  .font-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .thumb { position: relative; width: 96px; height: 62px; border-radius: 5px; border: 1px solid var(--border); overflow: hidden; }
+  .thumb.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb button { position: absolute; border: 0; }
+  .thumb .use { inset: 0; width: 100%; background: transparent; }
+  .thumb .del { top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 4px; background: rgba(0,0,0,.65); color: #fff; line-height: 1; padding: 0; }
+  input[type="range"] { accent-color: var(--accent); vertical-align: middle; }
+  .look-pv { border-radius: var(--r); border: 1px solid var(--border); padding: 14px; margin-top: 8px; }
+  .look-pv div { border-radius: 5px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+  .look-pv b { font-size: 18px; }
+  .look-pv i { margin-left: auto; font-style: normal; font-weight: 600; font-size: 12px; border-radius: 4px; padding: 2px 10px; }
+  .pref-list { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 13px; }
+  .pref-list dt { color: var(--muted); font-size: 12px; }
+  .pref-list dd { margin: 0; font-weight: 600; }
+
+  /* ---------- theme helper ---------- */
+  .ai-thread { flex: 1; min-height: 220px; max-height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px 22px; }
+  .msg { max-width: 92%; padding: 9px 12px; border-radius: 8px; font-size: 13.5px; overflow-wrap: anywhere; }
+  .msg.me { align-self: flex-end; background: var(--accent); color: var(--accent-ink); }
+  .msg.bot { align-self: flex-start; background: var(--surface2); }
+  .msg.bot .seg { margin-top: 10px; }
+  .msg.bot .look-pv { min-width: 240px; }
+  .ai-form { display: flex; gap: 8px; padding: 12px 22px 8px; border-top: 1px solid var(--border); }
+  .ai-note { padding: 0 22px 14px; font-size: 12px; color: var(--muted); }
+
+  /* ---------- clubs that moved ---------- */
+  .move { border: 1px solid var(--border); border-radius: var(--r); padding: 10px 12px; font-size: 13px; }
+  .move .ok { color: var(--ok); font-weight: 600; }
+  .move .clash { margin-top: 6px; color: var(--warn); }
+  .move .clash .seg { margin-top: 6px; }
+
+  /* ---------- guest ---------- */
+  .guest-only { display: none !important; }
+  body.guest .guest-only { display: flex !important; }
+  body.guest .nav .nav-btn:not(.guest-only), body.guest .year, body.guest .side-foot > :not(.guest-only), body.guest #friendsFilterBtn { display: none !important; }
+  body.guest main { padding-bottom: 180px; }
+  body.guest .site-foot { padding-bottom: 170px; }
+  body.guest main { padding-bottom: 20px; }
+  .guest-banner { position: fixed; left: 248px; right: 16px; bottom: 14px; z-index: 25; display: flex; align-items: center; gap: 14px; padding: 12px 12px 12px 18px; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 10px; box-shadow: 0 10px 34px rgba(0,0,0,.22); transform: translateY(160%); visibility: hidden; transition: transform .25s ease, visibility .25s; }
+  .guest-banner.show { transform: none; visibility: visible; }
+  .guest-banner .gb-text { flex: 1; min-width: 0; }
+  .guest-banner ul { display: flex; flex-wrap: wrap; gap: 3px 30px; margin: 4px 0 0; padding-left: 16px; font-size: 13px; color: var(--muted); }
+  @media (max-width: 900px) { .guest-banner { left: 10px; right: 10px; flex-wrap: wrap; } .guest-banner .gb-text { flex-basis: 100%; } .guest-banner .btn { flex: 1; } .guest-banner ul { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px; font-size: 12.5px; } }
+
+  /* ---------- sign in screen ---------- */
+  .gate-about { margin-top: 18px; font-size: 13.5px; line-height: 1.6; }
+  .gate .gbtn { margin-top: 22px; }
+  .gate .guest-btn { margin-top: 8px; padding: 10px 16px; }
+  .gate-hint { margin-top: 6px; font-size: 12px; color: var(--muted); text-align: center; }
+  .gate .fine { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); text-align: center; }
+  .gate .fine a { color: inherit; }
+  html.has-session #authGate { display: none; }
+  html.has-session body:has(#appShell.hidden)::after { content: 'Loading'; display: block; padding: 40px; text-align: center; color: var(--muted); }
+  .dialog-head .btn.sm { white-space: nowrap; }
+
+  a.nav-btn { text-decoration: none; }
+  main a { color: inherit; text-underline-offset: 3px; }
+  .policy { max-width: 780px; }
+  .policy-sec { padding: 22px 0 8px; border-top: 1px solid var(--border); scroll-margin-top: 62px; }
+  .policy-sec:first-of-type { border-top: 2px solid var(--text); }
+  .policy-sec h2 { font-family: var(--font-head); font-size: 22px; font-weight: 500; margin-bottom: 8px; }
+  .policy-sec p, .policy-sec ul { margin: 0 0 12px; max-width: 68ch; line-height: 1.65; }
+  .policy-sec ul { padding-left: 20px; }
+  code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .92em; }
+</style>
+<script>
+  const SUPABASE_URL = 'https://xdxltoxzlnmwvweaeett.supabase.co';
+  const HEX = /^#[0-9a-f]{6}$/i, FONT = /^[A-Za-z0-9][A-Za-z0-9 ]{0,49}$/, PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/i;
+  function lum(hex) {
+    const v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  }
+  const contrast = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  function applyLook() {
+    let s = {};
+    try { s = JSON.parse(localStorage.getItem('jhgs_settings') || '{}') || {}; } catch (e) {}
+    const root = document.documentElement;
+    const c = s.custom || {};
+    const useCustom = s.theme === 'custom' && [c.bg, c.surface, c.text].every(v => HEX.test(v)) && contrast(c.bg, c.text) >= 3;
+    const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    const theme = useCustom ? 'custom' : ['light', 'dark', 'space'].includes(s.theme) ? s.theme : system;
+    root.dataset.theme = theme;
+    ['--bg', '--surface', '--text'].forEach(p => root.style.removeProperty(p));
+    let dark = theme === 'dark' || theme === 'space';
+    if (useCustom) {
+      root.style.setProperty('--bg', c.bg); root.style.setProperty('--surface', c.surface); root.style.setProperty('--text', c.text);
+      dark = lum(c.bg) < 0.3;
     }
-    .container {
-      background: #ffffff;
-      padding: 32px;
-      border-radius: 10px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    root.dataset.mode = dark ? 'dark' : 'light';
+    root.style.colorScheme = dark ? 'dark' : 'light';
+    const accent = HEX.test(s.accent) ? s.accent : '#C59B27';
+    root.style.setProperty('--accent', accent);
+    root.style.setProperty('--accent-ink', lum(accent) > 0.3 ? '#161B22' : '#FFFFFF');
+    [['--font-ui', s.font, 'system-ui, sans-serif'], ['--font-head', s.headFont, 'Georgia, serif']].forEach(([prop, name, fallback]) => {
+      if (!name || !FONT.test(name)) return root.style.removeProperty(prop);
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = 'https://fonts.googleapis.com/css2?family=' + name.replace(/ /g, '+') + '&display=swap';
+      document.head.appendChild(link);
+      root.style.setProperty(prop, `'${name}', ${fallback}`);
+    });
+    const text = useCustom ? c.text : ({ light: '#1B2430', dark: '#E8EBEF', space: '#EDEDEF' })[theme];
+    const bg = s.bg || {}, g = s.gradient || {};
+    let backdrop = '';
+    if (bg.path && PATH.test(bg.path)) {
+      const veil = `color-mix(in srgb, var(--bg) ${Number(bg.dim) || 65}%, transparent)`;
+      backdrop = `linear-gradient(${veil}, ${veil}), url("${SUPABASE_URL}/storage/v1/object/public/theme-backgrounds/${bg.path}") center / cover no-repeat, var(--bg)`;
+    } else if (g.on && HEX.test(g.from) && HEX.test(g.to) && contrast(text, g.from) >= 3 && contrast(text, g.to) >= 3) {
+      backdrop = `linear-gradient(${Number(g.angle) || 0}deg, ${g.from}, ${g.to})`;
     }
-    h1 {
-      margin-top: 0;
-      color: #111827;
-      font-size: 1.75rem;
-    }
-    h2 {
-      color: #111827;
-      font-size: 1.2rem;
-      margin-top: 24px;
-    }
-    .updated {
-      color: #6b7280;
-      font-size: 0.9rem;
-      margin-bottom: 24px;
-    }
-    a {
-      color: #2563eb;
-      text-decoration: none;
-    }
-    a:hover {
-      text-decoration: underline;
-    }
-  </style>
+    if (backdrop) { root.style.setProperty('--backdrop', backdrop); root.dataset.backdrop = '1'; }
+    else { root.style.removeProperty('--backdrop'); delete root.dataset.backdrop; }
+  }
+  applyLook();
+  addEventListener('storage', applyLook);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyLook);
+</script>
 </head>
 <body>
-  <div class="container">
-    <h1>Privacy Policy for JHGS Clubs</h1>
-    <p class="updated">Last updated: December 22nd 2026</p>
+<!-- JHGS bird fallback glyph, only used if the logo image can't load -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="jhgs-bird" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M18.9 7.1 22.4 8.4 19 9.6 18.3 10.3C18 13.5 16.8 16 14.4 17.9 11.2 20.3 6.6 20.6 2.4 19.2L5.6 17.4 2 15.6 6.2 15.4C8 12.2 10.6 9.7 14.2 9.3L15.2 8.100C16.100 6.700 17.900 6.300 18.900 7.100Z"/>
+  </symbol>
+</svg>
 
-    <p>
-      <strong>JHGS Clubs</strong> (<a href="https://dacoolkid325.cloud-ip.cc/">https://dacoolkid325.cloud-ip.cc/</a>)
-      is a web application built to help students view and sign up for school clubs. This privacy policy explains what information we collect and how it is used.
-    </p>
-
-    <h2>1. Information We Collect</h2>
-    <p>When you sign in using Google OAuth and use the calendar features, we request access to:</p>
-    <ul>
-      <li><strong>Email address</strong> (used to verify your <code>@jhgs.bucks.sch.uk</code> school account)</li>
-      <li><strong>Display name</strong> (used to identify your club registrations)</li>
-      <li><strong>Google Calendar events (<code>calendar.events</code>)</strong> (optional, used only when you choose to add, update, or remove club sessions on your calendar)</li>
-    </ul>
-
-    <h2>2. How We Use Your Information</h2>
-    <p>Your information is used strictly to:</p>
-    <ul>
-      <li>Authenticate your login and restrict access to authorised school accounts.</li>
-      <li>Record and manage your club memberships and sign-ups.</li>
-      <li>Create, replace, or remove calendar events for the specific school club sessions you select.</li>
-    </ul>
-    <p>We do not read your existing personal calendar events, nor do we sell, rent, or share your personal or Google user data with third parties, advertisers, or external analytics providers.</p>
-
-    <h2>3. Data Storage &amp; Security</h2>
-    <p>
-      Authentication and club sign-up data are securely stored using Supabase. Google Calendar access happens directly between your browser and Google's servers—we do not store your Google Calendar data or OAuth access tokens on our database. Access to sign-up data is restricted to authorised application administrators for the purpose of running school clubs.
-    </p>
-
-    <h2>4. Data Deletion &amp; Contact</h2>
-    <p>
-      You may revoke JHGS Clubs' access to your Google account and calendar at any time via your 
-      <a href="https://google.com" target="_blank" rel="noopener noreferrer">Google Account Permissions</a> page.
-    </p>
-    <p>
-      If you have questions about this policy or would like your club sign-up data deleted, please contact the developer at: 
-      <a href="mailto:dacoolkid325@gmail.com">dacoolkid325@gmail.com</a>.
-    </p>
-
-    <p style="margin-top: 32px;">
-      <a href="index.html">&larr; Back to JHGS Clubs</a>
-    </p>
+<div class="app">
+  <div id="scrim" class="scrim" onclick="toggleSidebar(false)"></div>
+  <aside id="sidebar" class="side">
+    <div class="brand">
+      <div class="brand-mark">
+        <img data-logo="bird" alt="JHGS" referrerpolicy="no-referrer" />
+        <svg width="24" height="24" style="display:none"><use href="#jhgs-bird"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">Privacy Policy</div>
+        <div class="brand-sub">JHGS Clubs</div>
+      </div>
+      <button class="icon-btn side-close" onclick="toggleSidebar(false)" aria-label="Close menu">&times;</button>
+    </div>
+    <nav class="nav">
+      <a class="nav-btn" href="#about" data-sec="about">Who we are</a>
+      <a class="nav-btn" href="#collect" data-sec="collect">What we collect</a>
+      <a class="nav-btn" href="#use" data-sec="use">Why we use it</a>
+      <a class="nav-btn" href="#see" data-sec="see">Who can see it</a>
+      <a class="nav-btn" href="#calendar" data-sec="calendar">Google Calendar</a>
+      <a class="nav-btn" href="#pictures" data-sec="pictures">Pictures and themes</a>
+      <a class="nav-btn" href="#services" data-sec="services">Services we rely on</a>
+      <a class="nav-btn" href="#device" data-sec="device">On your device</a>
+      <a class="nav-btn" href="#keep" data-sec="keep">Keeping it safe</a>
+      <a class="nav-btn" href="#rights" data-sec="rights">Your choices and rights</a>
+      <a class="nav-btn" href="#changes" data-sec="changes">Changes and contact</a>
+    </nav>
+    <div class="side-foot">
+      <a class="btn full" href="index.html">Back to JHGS Clubs</a>
+    </div>
+  </aside>
+  <div class="wrap">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" onclick="toggleSidebar(true)" aria-label="Open menu">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 5h14M3 10h14M3 15h14"/></svg>
+      </button>
+      <div class="tools">
+        <div class="search">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"/><path d="m13.5 13.5 3.5 3.5"/></svg>
+          <input id="searchInput" class="input" type="text" placeholder="Search the policy" aria-label="Search the policy" oninput="filter()" />
+        </div>
+      </div>
+    </header>
+    <main>
+      <div class="page-head"><div><h1>Privacy Policy</h1><p>Last updated 30 December 2026</p></div></div>
+      <div class="policy">
+<section class="policy-sec" id="about"><h2>Who we are</h2>
+<p>JHGS Clubs (<a href="https://dacoolkid325.cloud-ip.cc/">dacoolkid325.cloud-ip.cc</a>) is a website for looking at school clubs and signing up to them. A student built it and runs it. It is not run by John Hampden Grammar School and the school has not endorsed it.</p>
+<p>The person responsible for your information here is the developer. You can email <a href="mailto:dacoolkid325@gmail.com">dacoolkid325@gmail.com</a> about anything on this page.</p>
+</section>
+<section class="policy-sec" id="collect"><h2>What we collect</h2>
+<p><strong>When you sign in with Google</strong> we get your school email address, your name and your profile picture. Your year group, or that you are staff, is worked out from the name on your school account.</p>
+<p><strong>When you use the site</strong> we save:</p>
+<ul>
+<li>the clubs you sign up to and the dates you are going</li>
+<li>clubs you suggest, your votes, and any reports you send</li>
+<li>Classroom codes, room changes and cancellations you tell us about</li>
+<li>the people you have starred</li>
+<li>your theme, fonts and layout settings, and any themes or presets you save by name</li>
+<li>themes and presets you send or receive, who they were between, and whether they were seen, tried or saved</li>
+<li>background pictures you upload</li>
+<li>which clubs you have put in Google Calendar (just the club, nothing from your calendar)</li>
+<li>messages that a club of yours has moved, and whether you have seen them</li>
+</ul>
+<p>There are no adverts and no tracking or analytics tools on this site.</p>
+</section>
+<section class="policy-sec" id="use"><h2>Why we use it</h2>
+<p>We use it to check you have a school account, keep your sign-ups, show who is going to each club, tell you when a club moves, and make the site look the way you set it up. That is all. Running a sign-up service that students choose to use is our reason for holding it (in data protection law this is called legitimate interests).</p>
+<p>We do not sell it, rent it or use it for advertising.</p>
+</section>
+<section class="policy-sec" id="see"><h2>Who can see it</h2>
+<p><strong>Anyone signed in with a school account</strong> can see your name, picture and year group, and which clubs you are going to. Club suggestions show who made them.</p>
+<p><strong>Only you</strong> can see your starred people, your settings and your saved themes.</p>
+<p><strong>A theme or preset you send</strong> can be seen by you and the person you sent it to, along with your name.</p>
+<p><strong>Admins and the developer</strong> can see reports and submissions, and the developer can get at the database to keep the site running.</p>
+<p><strong>Guests</strong> who are not signed in see club names, descriptions, days, times, rooms and year groups. They see no names, no sign-ups, no Classroom codes and no staff names.</p>
+<p>If you use "Share link" on your timetable, the link contains your first name and your club list. Send it only to people you want to have those.</p>
+</section>
+<section class="policy-sec" id="calendar"><h2>Google Calendar</h2>
+<p>Calendar is optional. Google asks you first, and you can say no and still use everything else.</p>
+<p>If you allow it, the site uses the <code>calendar.events</code> permission to add, change or remove events for your clubs when you press a button that does that. To do this it searches your calendar for events it made for that club, including ones titled with the club name followed by "(JHGS)". It does not copy or keep any of your other events.</p>
+<p>This happens directly between your browser and Google. The temporary access key Google gives stays in the open page and is not saved in our database.</p>
+<p>JHGS Clubs' use and transfer of information received from Google APIs to any other app will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+</section>
+<section class="policy-sec" id="pictures"><h2>Pictures and themes</h2>
+<p>Background pictures are shrunk and saved again before they are uploaded, which removes hidden details such as where a photo was taken. Each picture has a web address that is hard to guess, but anyone who has that address can open it. Please do not upload photos of people or anything private. You can delete your pictures in Settings.</p>
+<p>The theme helper (the sparkle button) runs on your own device. What you type into it is not sent anywhere or saved.</p>
+</section>
+<section class="policy-sec" id="services"><h2>Services we rely on</h2>
+<p>These companies are involved in running the site. When your browser loads something from them they can see your IP address and basic details about your device.</p>
+<ul>
+<li><strong>Supabase</strong> handles sign-in and stores the database and pictures.</li>
+<li><strong>Google</strong> provides sign-in, Calendar, Classroom links, fonts and some of the logos.</li>
+<li><strong>GitHub Pages</strong> hosts the website files.</li>
+<li><strong>jsDelivr</strong> delivers one code library the site needs.</li>
+<li><strong>Wikimedia</strong> hosts the Google Calendar logo.</li>
+</ul>
+<p>Some of these may process information outside the UK.</p>
+</section>
+<section class="policy-sec" id="device"><h2>On your device</h2>
+<p>The site keeps some things in your browser so it loads quickly and works offline: your sign-in, your settings, a copy of the clubs and your own sign-ups, your starred people and some website files. Signing out removes the offline copy of your clubs. Clearing your browser data removes all of it.</p>
+<p>Guests are not signed in and we save nothing about them in our database.</p>
+</section>
+<section class="policy-sec" id="keep"><h2>Keeping it safe</h2>
+<p>The site uses an encrypted connection (https). The database has rules about who can read and change each kind of information, and only school accounts can sign in. No website can promise to be perfectly secure, so tell us straight away if something looks wrong.</p>
+<p>We keep your information until you delete it or ask us to. Nothing is wiped automatically when you leave school, so email us if you want it gone.</p>
+</section>
+<section class="policy-sec" id="rights"><h2>Your choices and rights</h2>
+<p>You can ask us for a copy of your information, ask us to correct it or delete it, or object to how we use it. Email <a href="mailto:dacoolkid325@gmail.com">dacoolkid325@gmail.com</a> from your school address so we know it is you. We will reply within one month. A parent or carer can also write to us.</p>
+<p>You can remove the site's access to your Google account at any time on your <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">Google Account permissions</a> page. This does not delete sign-ups already saved here.</p>
+<p>If you are unhappy with our answer you can complain to the <a href="https://ico.org.uk/make-a-complaint/" target="_blank" rel="noopener">Information Commissioner's Office</a>.</p>
+</section>
+<section class="policy-sec" id="changes"><h2>Changes and contact</h2>
+<p>If we change how the site uses information we will update this page and the date at the top.</p>
+<p>Questions: <a href="mailto:dacoolkid325@gmail.com">dacoolkid325@gmail.com</a></p>
+</section>
+        <div id="none" class="empty box hidden">Nothing matches that.</div>
+      </div>
+    </main>
+    <footer class="site-foot">
+      <div><a href="index.html">JHGS Clubs</a> &bull; <a href="https://github.com/dacoolkid325-ops/clubber/" target="_blank" rel="noopener">View on GitHub</a> &bull; Version 2</div>
+      <p style="font-size:0.8em; opacity:0.75; margin-top:6px;">This site is an independent student project and is not affiliated with, endorsed by, or officially connected to John Hampden Grammar School (JHGS) or the JHGS bird emblem.</p>
+    </footer>
   </div>
+</div>
+<script>
+  const BIRD = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSjp7PyeEh2xChjlYomNyjMl0sIoA6L6phTF6RBSof4hquVjTPRCcw5Xnw&s=10';
+  const $ = id => document.getElementById(id);
+  document.querySelectorAll('img[data-logo="bird"]').forEach(img => {
+    img.onerror = () => { img.style.display = 'none'; img.nextElementSibling.style.display = 'block'; };
+    img.src = BIRD;
+  });
+  function toggleSidebar(open) { $('sidebar').classList.toggle('open', open); $('scrim').classList.toggle('open', open); }
+  const links = [...document.querySelectorAll('[data-sec]')];
+  const secs = [...document.querySelectorAll('.policy-sec')];
+  let chosen = null;
+  function mark() {
+    const shown = secs.filter(s => !s.classList.contains('hidden'));
+    let current = shown[0];
+    for (const s of shown) if (s.getBoundingClientRect().top < 140) current = s;
+    const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+    if (atEnd) current = shown.find(s => s.id === chosen) || shown[shown.length - 1];
+    links.forEach(a => a.classList.toggle('active', !!current && a.dataset.sec === current.id));
+  }
+  links.forEach(a => a.addEventListener('click', () => {
+    chosen = a.dataset.sec; toggleSidebar(false);
+    $('searchInput').value = ''; filter(); setTimeout(mark, 50);
+  }));
+  function filter() {
+    const q = $('searchInput').value.trim().toLowerCase();
+    let found = 0;
+    secs.forEach(s => { const hit = !q || s.textContent.toLowerCase().includes(q); s.classList.toggle('hidden', !hit); found += hit; });
+    $('none').classList.toggle('hidden', found > 0);
+    mark();
+  }
+  addEventListener('scroll', () => requestAnimationFrame(mark), { passive: true });
+  mark();
+</script>
 </body>
 </html>
