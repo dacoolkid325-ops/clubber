@@ -35,7 +35,7 @@ A web app for John Hampden Grammar School (JHGS) students and staff to browse th
 ---
 ## There are a *bunch* of more features that haven't been covered; check out the app!
 
-## Tech Stack 🛠️
+## Tech Stack
 
 * **Frontend:** Static HTML/CSS/JavaScript hosted on GitHub Pages
 * **Backend, Auth & Database:** Supabase (PostgreSQL + Supabase Auth)
