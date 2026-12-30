@@ -72,11 +72,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
+<link rel="preconnect" href="https://xdxltoxzlnmwvweaeett.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://accounts.google.com/gsi/client" async></script>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<meta name="application-version" content="2.0">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous" defer></script>
+<script>try { if (localStorage.getItem('sb-xdxltoxzlnmwvweaeett-auth-token')) document.documentElement.classList.add('has-session'); } catch (e) {}</script>
 <style>
   :root {
     --bg: #F6F3EC; --surface: #FFFFFF; --surface2: #EFEBE2; --border: #DDD7C9;
@@ -361,6 +364,90 @@
     .tools .select { display: none; }
     .page-head h1 { font-size: 28px; }
   }
+  /* ---------- backgrounds ---------- */
+  html[data-backdrop] body { background: transparent; }
+  html[data-backdrop] body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--backdrop); pointer-events: none; }
+  html[data-backdrop] .topbar { background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+
+  /* ---------- popups, undo bar ---------- */
+  #aiModal { z-index: 55; }
+  #popModal { z-index: 60; }
+  #errModal { z-index: 70; }
+  .pop-body { display: flex; flex-direction: column; gap: 12px; }
+  .pop-body .people { max-height: 320px; }
+  .pop-buttons { justify-content: flex-end; margin-top: 18px; }
+  .dlg-title p { font-size: 12.5px; }
+  .undo { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 75; display: none; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 24px); padding: 10px 14px; border-radius: var(--r); background: var(--text); color: var(--bg); font-size: 13px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .undo.show { display: flex; }
+  .undo button { border: 1px solid color-mix(in srgb, var(--bg) 45%, transparent); background: none; color: inherit; border-radius: 4px; padding: 3px 11px; font-weight: 700; }
+  .undo.show ~ .toast { bottom: 82px; }
+
+  /* ---------- themes, fonts, pictures ---------- */
+  .ai-btn { width: 30px; height: 30px; display: inline-grid; place-items: center; vertical-align: middle; margin-left: 6px; border: 1px solid var(--border); background: var(--surface); border-radius: 6px; color: var(--accent); }
+  .ai-btn:hover { border-color: var(--accent); }
+  .ai-btn svg { width: 18px; height: 18px; }
+  .row-gap { margin-top: 12px; }
+  .saved { display: flex; flex-direction: column; margin-top: 12px; }
+  .saved-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid var(--border); }
+  .saved-row .nm { flex: 1 1 140px; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .saved-row small { display: block; font-weight: 400; color: var(--muted); }
+  .font-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); }
+  .font-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .thumb { position: relative; width: 96px; height: 62px; border-radius: 5px; border: 1px solid var(--border); overflow: hidden; }
+  .thumb.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb button { position: absolute; border: 0; }
+  .thumb .use { inset: 0; width: 100%; background: transparent; }
+  .thumb .del { top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 4px; background: rgba(0,0,0,.65); color: #fff; line-height: 1; padding: 0; }
+  input[type="range"] { accent-color: var(--accent); vertical-align: middle; }
+  .look-pv { border-radius: var(--r); border: 1px solid var(--border); padding: 14px; margin-top: 8px; }
+  .look-pv div { border-radius: 5px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+  .look-pv b { font-size: 18px; }
+  .look-pv i { margin-left: auto; font-style: normal; font-weight: 600; font-size: 12px; border-radius: 4px; padding: 2px 10px; }
+  .pref-list { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 13px; }
+  .pref-list dt { color: var(--muted); font-size: 12px; }
+  .pref-list dd { margin: 0; font-weight: 600; }
+
+  /* ---------- theme helper ---------- */
+  .ai-thread { flex: 1; min-height: 220px; max-height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px 22px; }
+  .msg { max-width: 92%; padding: 9px 12px; border-radius: 8px; font-size: 13.5px; overflow-wrap: anywhere; }
+  .msg.me { align-self: flex-end; background: var(--accent); color: var(--accent-ink); }
+  .msg.bot { align-self: flex-start; background: var(--surface2); }
+  .msg.bot .seg { margin-top: 10px; }
+  .msg.bot .look-pv { min-width: 240px; }
+  .ai-form { display: flex; gap: 8px; padding: 12px 22px 8px; border-top: 1px solid var(--border); }
+  .ai-note { padding: 0 22px 14px; font-size: 12px; color: var(--muted); }
+
+  /* ---------- clubs that moved ---------- */
+  .move { border: 1px solid var(--border); border-radius: var(--r); padding: 10px 12px; font-size: 13px; }
+  .move .ok { color: var(--ok); font-weight: 600; }
+  .move .clash { margin-top: 6px; color: var(--warn); }
+  .move .clash .seg { margin-top: 6px; }
+
+  /* ---------- guest ---------- */
+  .guest-only { display: none !important; }
+  body.guest .guest-only { display: flex !important; }
+  body.guest .nav .nav-btn:not(.guest-only), body.guest .year, body.guest .side-foot > :not(.guest-only), body.guest #friendsFilterBtn { display: none !important; }
+  body.guest main { padding-bottom: 180px; }
+  body.guest .site-foot { padding-bottom: 170px; }
+  body.guest main { padding-bottom: 20px; }
+  .guest-banner { position: fixed; left: 248px; right: 16px; bottom: 14px; z-index: 25; display: flex; align-items: center; gap: 14px; padding: 12px 12px 12px 18px; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 10px; box-shadow: 0 10px 34px rgba(0,0,0,.22); transform: translateY(160%); visibility: hidden; transition: transform .25s ease, visibility .25s; }
+  .guest-banner.show { transform: none; visibility: visible; }
+  .guest-banner .gb-text { flex: 1; min-width: 0; }
+  .guest-banner ul { display: flex; flex-wrap: wrap; gap: 3px 30px; margin: 4px 0 0; padding-left: 16px; font-size: 13px; color: var(--muted); }
+  @media (max-width: 900px) { .guest-banner { left: 10px; right: 10px; flex-wrap: wrap; } .guest-banner .gb-text { flex-basis: 100%; } .guest-banner .btn { flex: 1; } .guest-banner ul { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px; font-size: 12.5px; } }
+
+  /* ---------- sign in screen ---------- */
+  .gate-about { margin-top: 18px; font-size: 13.5px; line-height: 1.6; }
+  .gate .gbtn { margin-top: 22px; }
+  .gate .guest-btn { margin-top: 8px; padding: 10px 16px; }
+  .gate-hint { margin-top: 6px; font-size: 12px; color: var(--muted); text-align: center; }
+  .gate .fine { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); text-align: center; }
+  .gate .fine a { color: inherit; }
+  html.has-session #authGate { display: none; }
+  html.has-session body:has(#appShell.hidden)::after { content: 'Loading'; display: block; padding: 40px; text-align: center; color: var(--muted); }
+  .dialog-head .btn.sm { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -381,25 +468,19 @@
     </div>
     <h1>JHGS Clubs</h1>
     <p class="sub">John Hampden Grammar School</p>
-    <div style="max-width: 420px; margin: 16px auto; text-align: center; color: var(--muted); font-size: 0.95rem; line-height: 1.5;">
-  <p>
-    <strong>JHGS Clubs</strong> is the extracurricular club directory and timetable for John Hampden Grammar School students.
-  </p>
-  <p style="font-size: 0.85rem; margin-top: 8px;">
-    Browse weekly clubs across STEM, Arts, Sports, and Societies, view room times, and track the clubs you attend. Sign in with your school Google account to register for clubs and suggest updates.
-  </p>
-</div>
-
+    <p class="gate-about"><strong>JHGS Clubs</strong> is the club directory and weekly timetable for John Hampden Grammar School students. Sign in with your school Google account to join clubs. If you choose to, it can also add your club sessions to your Google Calendar.</p>
     <noscript><p class="err">JHGS Clubs needs JavaScript to load the timetable. Please enable JavaScript and reload.</p></noscript>
     <div id="authError" class="err hidden"></div>
     <button id="googleLoginBtn" class="gbtn" onclick="signInWithGoogle()">
-      <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Google_Favicon_2025.svg/960px-Google_Favicon_2025.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=imageinfo&amp;utm_content=thumbnail" alt="" width="18" height="18" style="width:18px;height:18px;object-fit:contain" referrerpolicy="no-referrer">
+      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.1 5.3-4.6 7l7.7 6c4.5-4.200 6.600-10.300 6.600-17.500z"/><path fill="#FBBC05" d="M10.500 28.600c-.5-1.4-.8-3-.8-4.600s.3-3.2.8-4.600l-7.9-6.2C.9 16.500 0 20.100 0 24s.9 7.500 2.600 10.800z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.7-6c-2.100 1.4-4.900 2.300-8.2 2.300-6.300 0-11.600-4.2-13.500-9.9l-7.9 6.2C6.500 42.600 14.600 48 24 48z"/></svg>
       Sign in with JHGS Google
     </button>
-    <p class="fine" style="text-align:center">
-      <a href="privacy.html" style="color:inherit">Privacy Policy</a> &bull; 
-      <a href="https://github.com" target="_blank" rel="noopener" style="color:inherit">View on GitHub</a><br>
-      <span style="display:inline-block; margin-top:6px;">Disclaimer: This site is an independent student project and is not affiliated with, endorsed by, or officially connected to John Hampden Grammar School (JHGS) or the JHGS bird emblem.</span>
+    <button type="button" id="guestBtn" class="btn full guest-btn" onclick="enterGuest()">View as guest</button>
+    <p class="gate-hint">For parents and visitors: club times and rooms, no names.</p>
+    <p class="fine">
+      <a href="privacy.html">Privacy Policy</a> &bull;
+      <a href="https://github.com/dacoolkid325-ops/clubber/" target="_blank" rel="noopener">View on GitHub</a><br>
+      <span style="display:inline-block; margin-top:6px;">Independent student project. Not affiliated with or endorsed by John Hampden Grammar School (JHGS) or the JHGS bird emblem.</span>
     </p>
   </div>
 </div>
@@ -422,6 +503,7 @@
     </div>
 
     <nav class="nav">
+      <button class="nav-btn guest-only active" onclick="toggleSidebar(false); window.scrollTo({ top: 0, behavior: 'smooth' })">Home</button>
       <button class="nav-btn" data-nav="timetable" onclick="setView('timetable')">Timetable</button>
       <button class="nav-btn" data-nav="today" onclick="setView('today')">Today</button>
       <button class="nav-btn" data-nav="trending" onclick="setView('trending')">Trending</button>
@@ -442,6 +524,7 @@
     </div>
 
     <div class="side-foot">
+      <button class="btn full guest-only" onclick="leaveGuest()">Back to sign in</button>
       <button class="btn full" onclick="toggleSidebar(false); openNotIn()">I'm not in today</button>
       <button class="link" style="text-align:left;font-size:13px" onclick="openSubmissionModal()">Suggest a code or report a change</button>
       <div class="profile">
@@ -487,7 +570,7 @@
   <div>
     JHGS Clubs &bull; 
     <a href="privacy.html">Privacy Policy</a> &bull; 
-    <a href="https://github.com/dacoolkid325-ops/clubber/" target="_blank" rel="noopener">View on GitHub</a>
+    <a href="https://github.com/dacoolkid325-ops/clubber/" target="_blank" rel="noopener">View on GitHub</a> &bull; Version 2
   </div>
   <p class="disclaimer" style="font-size: 0.8em; opacity: 0.75; margin-top: 6px;">
     Disclaimer: This site is an independent student project and is not affiliated with, endorsed by, or officially connected to John Hampden Grammar School (JHGS) or the JHGS bird emblem.
@@ -724,6 +807,59 @@
   </div>
 </div>
 
+<!-- GENERAL POPUP (names, sharing, moved clubs, codes) -->
+<div id="popModal" class="overlay" onclick="if(event.target===this) closePop(true)">
+  <div class="dialog narrow" role="dialog" aria-modal="true" aria-labelledby="popTitle">
+    <div class="dlg-title">
+      <div><h2 id="popTitle"></h2><p id="popSub" class="muted"></p></div>
+      <button class="icon-btn" onclick="closePop(true)" aria-label="Close">&times;</button>
+    </div>
+    <div id="popBody" class="pop-body"></div>
+    <div id="popButtons" class="seg pop-buttons"></div>
+  </div>
+</div>
+
+<!-- THEME HELPER -->
+<div id="aiModal" class="overlay" onclick="if(event.target===this) closeHelper()">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+    <div class="dialog-head">
+      <div><h2 id="aiTitle">Theme helper</h2><p>Ask for a theme, then try it or save it.</p></div>
+      <div class="seg" style="flex-wrap:nowrap"><button class="btn sm" onclick="newThread()">New thread</button>
+        <button class="icon-btn" onclick="closeHelper()" aria-label="Close">&times;</button></div>
+    </div>
+    <div id="aiThread" class="ai-thread" aria-live="polite"></div>
+    <form id="aiForm" class="ai-form" onsubmit="submitHelper(event)">
+      <input id="aiInput" class="input" maxlength="300" autocomplete="off" placeholder="e.g. dark ocean with a gold accent" aria-label="Describe a theme">
+      <button class="btn primary" type="submit">Ask</button>
+    </form>
+    <p id="aiNote" class="ai-note"></p>
+  </div>
+</div>
+
+<!-- ERRORS, IN PLAIN WORDS -->
+<div id="errModal" class="overlay" onclick="if(event.target===this) closeError()">
+  <div class="dialog narrow" role="alertdialog" aria-modal="true" aria-labelledby="errTitle">
+    <div class="dlg-title"><h2 id="errTitle"></h2></div>
+    <p id="errWhat"></p>
+    <p id="errFix" class="muted" style="margin-top:8px"></p>
+    <button id="errOk" class="btn primary full" style="margin-top:18px" onclick="closeError()">OK</button>
+  </div>
+</div>
+
+<!-- GUEST BANNER -->
+<div id="guestBanner" class="guest-banner" role="region" aria-label="What signing in adds">
+  <div class="gb-text">
+    <strong>Sign in to:</strong>
+    <ul>
+      <li>Join clubs</li><li>See who&rsquo;s going</li><li>Get Classroom codes</li><li>Add clubs to Google Calendar</li>
+      <li>Get reminders</li><li>Suggest new clubs and vote</li><li>Make your own theme</li>
+    </ul>
+  </div>
+  <button class="btn primary" onclick="signInWithGoogle()">Sign in</button>
+  <button class="icon-btn" onclick="closeGuestBanner()" aria-label="Hide this banner">&times;</button>
+</div>
+
+<div id="undoBar" class="undo" role="status"></div>
 <div id="toast" class="toast"></div>
 
 <script>
@@ -734,9 +870,22 @@
 
   const BIRD_LOGO = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSjp7PyeEh2xChjlYomNyjMl0sIoA6L6phTF6RBSof4hquVjTPRCcw5Xnw&s=10';
   const CLASSROOM_LOGO = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQRCVjtIQDUEF5oMJaPhg6p4988VBoL4NpiNSr9L4u7cw&s';
-  const GCAL_LOGO = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Google_Calendar_icon_%282026%29.svg/960px-Google_Calendar_icon_%282026%29.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail';
+  const GCAL_LOGO = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Google_Calendar_icon_%282026%29.svg/120px-Google_Calendar_icon_%282026%29.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail';
 
-  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  let sb = null;   // created once the Supabase script has loaded
+
+  /* Optional keys. The site works with both left empty. */
+  // Google Fonts Developer API key. It is visible to anyone, so in Google Cloud restrict it
+  // to the "Web Fonts Developer API" and to the website https://dacoolkid325.cloud-ip.cc/*
+  const GOOGLE_FONTS_KEY = '';
+  // Name of the deployed Edge Function (see theme-ai.ts). Empty = the helper runs on the device.
+  const AI_FUNCTION = '';
+
+  const BG_BUCKET = 'theme-backgrounds';
+  const BG_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/i;
+  const FONT_NAME = /^[A-Za-z0-9][A-Za-z0-9 ]{0,49}$/;
+  const THEME_KEYS = ['system', 'light', 'dark', 'space', 'custom'];
+  const HEX = /^#[0-9a-f]{6}$/i;
 
   // start and end are the first and last days off. resumes is the day school opens again.
   // Includes bank holidays and staff (inset) days. Keep in date order.
@@ -786,7 +935,11 @@
     groupBySlot: true,
     density: 'comfortable',
     showDescriptions: true,
-    yearFilter: 'hide'
+    yearFilter: 'hide',
+    font: '',
+    headFont: '',
+    gradient: { on: false, from: '#F6F3EC', to: '#E7D9B0', angle: 135 },
+    bg: { path: '', dim: 65 }
   };
 
   function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
@@ -795,7 +948,8 @@
   function loadSettings() {
     let saved = {};
     try { saved = JSON.parse(lsGet('jhgs_settings') || '{}') || {}; } catch {}
-    const s = { ...DEFAULT_SETTINGS, ...saved, custom: { ...DEFAULT_SETTINGS.custom, ...(saved.custom || {}) } };
+    const s = { ...DEFAULT_SETTINGS, ...saved };
+    for (const k of ['custom', 'gradient', 'bg']) s[k] = { ...DEFAULT_SETTINGS[k], ...(saved[k] || {}) };
     if (!saved.theme && lsGet('jhgs_theme') === 'dark') s.theme = 'dark';
     return s;
   }
@@ -843,45 +997,30 @@
     root.style.setProperty('--accent', settings.accent);
     root.style.setProperty('--accent-ink', inkFor(settings.accent));
     root.dataset.density = settings.density;
+    root.dataset.themeName = effective === 'custom' ? 'custom' : theme;
+    applyFonts(root);
+    applyBackdrop(root);
   }
 
-  function setSetting(key, value) {
-    if (key === 'theme' && value === 'custom' && !customReadable(settings.custom)) {
-      showToast('Custom colours are too hard to read. Change the background or text colour first');
-      return;
+  function applyFonts(root) {
+    [['--font-ui', settings.font, 'system-ui, sans-serif'], ['--font-head', settings.headFont, 'Georgia, serif']].forEach(([prop, name, fallback]) => {
+      if (name && FONT_NAME.test(name)) { loadFont(name); root.style.setProperty(prop, `'${name}', ${fallback}`); }
+      else root.style.removeProperty(prop);
+    });
+  }
+  // a picture wins over a gradient. A gradient that would hide the text is not shown.
+  function applyBackdrop(root) {
+    let backdrop = '';
+    const { bg, gradient: g } = settings;
+    if (bg.path && BG_PATH.test(bg.path)) {
+      const veil = `color-mix(in srgb, var(--bg) ${Number(bg.dim)}%, transparent)`;
+      backdrop = `linear-gradient(${veil}, ${veil}), url("${bgUrl(bg.path)}") center / cover no-repeat, var(--bg)`;
+    } else if (g.on && HEX.test(g.from) && HEX.test(g.to) && gradientReadable(textColourFor(root.dataset.themeName), g)) {
+      backdrop = `linear-gradient(${Number(g.angle)}deg, ${g.from}, ${g.to})`;
     }
-    settings[key] = value;
-    saveSettings();
-    applyAppearance();
-    renderApp();
+    if (backdrop) { root.style.setProperty('--backdrop', backdrop); root.dataset.backdrop = '1'; }
+    else { root.style.removeProperty('--backdrop'); delete root.dataset.backdrop; }
   }
-  function setCustom(key, value, el) {
-    const next = { ...settings.custom, [key]: value };
-    if (!customReadable(next)) {
-      // block the change and snap the picker back so the UI can't become unreadable
-      if (el) el.value = settings.custom[key];
-      showToast(`Text and background are too similar (contrast ${contrastRatio(next.bg, next.text).toFixed(1)}:1, needs ${MIN_CONTRAST}:1)`);
-      return;
-    }
-    settings.custom = next;
-    settings.theme = 'custom';
-    saveSettings();
-    applyAppearance();
-  }
-  function setAccentLive(value) {
-    settings.accent = value;
-    saveSettings();
-    applyAppearance();
-  }
-  function resetSettings() {
-    settings = loadDefaults();
-    saveSettings();
-    applyAppearance();
-    syncYearUI();
-    renderApp();
-    showToast('Reset');
-  }
-  function loadDefaults() { return JSON.parse(JSON.stringify(DEFAULT_SETTINGS)); }
 
   /* ---------- state ---------- */
   let state = {
@@ -908,8 +1047,32 @@
     starred: new Set(),
     starredInfo: {},
     friendsOnly: false,
-    allProfiles: null
+    allProfiles: null,
+    saved: [],
+    savedError: null,
+    inbox: [],
+    skipped: new Set(),
+    moves: [],
+    movesSkipped: false,
+    movesTried: false,
+    calLinks: new Set(),
+    popupsReady: false,
+    backgrounds: null,
+    fontQuery: '',
+    cloudWarned: false,
+    fresh: true,
+    guest: false,
+    guestLoading: false,
+    guestError: false,
+    bannerClosed: false
   };
+
+  // a small initials picture made on the device, so no names are sent to another website
+  function initialsAvatar(name) {
+    const letters = String(name || 'J').trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0)).join('').toUpperCase() || 'J';
+    const safe = letters.replace(/[<>&"']/g, '');
+    return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#0F2439"/><text x="32" y="41" font-family="sans-serif" font-size="26" text-anchor="middle" fill="#C59B27">${safe}</text></svg>`);
+  }
 
   /* ---------- helpers ---------- */
   function esc(v) {
@@ -1055,6 +1218,7 @@
 
   /* ---------- auth ---------- */
   async function signInWithGoogle() {
+    if (!sb) return showToast('Still loading. Try again in a second');
     const errEl = document.getElementById('authError');
     errEl.classList.add('hidden');
     const { error } = await sb.auth.signInWithOAuth({
@@ -1064,10 +1228,7 @@
         queryParams: { hd: 'jhgs.bucks.sch.uk', prompt: 'select_account' }
       }
     });
-    if (error) {
-      errEl.textContent = error.message;
-      errEl.classList.remove('hidden');
-    }
+    if (error) showError('Sign in did not start', error);
   }
 
   async function signOut() {
@@ -1084,13 +1245,16 @@
     try { await handleSessionInner(session); } finally { handlingSession = false; }
   }
 
+  function showGate() {
+    document.documentElement.classList.remove('has-session');
+    if (state.guest) return;
+    document.getElementById('authGate').classList.remove('hidden');
+    document.getElementById('appShell').classList.add('hidden');
+  }
+
   async function handleSessionInner(session) {
     if (!navigator.onLine && !state.user && loadSnapshot()) return startOffline();
-    if (!session?.user) {
-      document.getElementById('authGate').classList.remove('hidden');
-      document.getElementById('appShell').classList.add('hidden');
-      return;
-    }
+    if (!session?.user) return showGate();
 
     const email = (session.user.email || '').toLowerCase();
     if (!email.endsWith(ALLOWED_DOMAIN)) {
@@ -1098,24 +1262,43 @@
       const errEl = document.getElementById('authError');
       errEl.textContent = `${email} can't sign in here. Use your school Google account.`;
       errEl.classList.remove('hidden');
-      document.getElementById('authGate').classList.remove('hidden');
-      document.getElementById('appShell').classList.add('hidden');
-      return;
+      return showGate();
     }
 
+    if (state.guest) leaveGuest();
     state.user = session.user;
+    state.fresh = false;
     document.getElementById('authGate').classList.add('hidden');
     document.getElementById('appShell').classList.remove('hidden');
 
-    await loadProfile();
-    await Promise.all([loadClubs(), loadAttendances(), loadNotices(), loadSuggestions()]);
-    if (isAdmin()) await loadSubmissions();
+    // 1. show the copy saved on this device straight away
+    const snap = loadSnapshot();
+    if (snap && snap.user.id === session.user.id) {
+      state.profile = snap.profile;
+      state.clubs = snap.clubs;
+      state.attendances = snap.attendances || [];
+      paintProfile();
+    }
+    setView(state.currentView);
+
+    // 2. fetch what the first screen needs, all at once
+    await Promise.all([loadProfile(), loadClubs(), loadAttendances(), loadNotices()]);
+    state.fresh = true;
+    setView(state.currentView);
+
+    // 3. everything else, without holding the screen up
+    await Promise.all([initStarred(), cloudLoad(), loadSuggestions(), loadSaved(), loadInbox(), loadMoves(), isAdmin() ? loadSubmissions() : null]);
+    syncYearUI();
+    renderApp();
+    saveSnapshot();
     await setupRealtime();
     await initNotifications();
     startReminderScheduler();
-    saveSnapshot();
-    setView(state.currentView);
     consumePendingShare();
+    state.popupsReady = true;
+    showTrialBar();
+    pumpPopups();
+    (window.requestIdleCallback || setTimeout)(() => loadGsi().catch(() => {}));
   }
 
   async function loadProfile() {
@@ -1131,14 +1314,12 @@
       is_admin: false
     };
     state.profile.is_admin = state.profile.is_admin === true;
-    await initStarred();
-
     paintProfile();
   }
 
   function paintProfile() {
     document.getElementById('profileName').textContent = state.profile.full_name;
-    document.getElementById('profileAvatar').src = state.profile.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(state.profile.full_name)}&background=0F2439&color=C59B27`;
+    document.getElementById('profileAvatar').src = state.profile.avatar_url || initialsAvatar(state.profile.full_name);
     document.getElementById('profileYearBadge').textContent = state.profile.year_group ? `Year ${state.profile.year_group}` : 'Staff';
     syncYearUI();
   }
@@ -1146,6 +1327,7 @@
   async function loadClubs() {
     const { data, error } = await sb.from('clubs').select('*').eq('is_active', true).order('start_time');
     if (!error && data) { state.clubs = data; saveSnapshot(); }
+    else if (error && !state.clubs.length) showError('Could not load the clubs', error);
   }
 
   async function loadAttendances() {
@@ -1223,7 +1405,7 @@
     state.realtimeChannels = [];
     // also clear any stray channel on these topics (supabase-js reuses a channel by topic,
     // which is what triggers "cannot add postgres_changes callbacks ... after subscribe()")
-    const stray = (sb.getChannels ? sb.getChannels() : []).filter(c => /club_rsvps|live_notices/.test(c.topic));
+    const stray = (sb.getChannels ? sb.getChannels() : []).filter(c => /club_rsvps|live_notices|look_shares|club_change_notices/.test(c.topic));
     await Promise.all([...new Set([...mine, ...stray])].map(ch => sb.removeChannel(ch).catch(() => {})));
   }
 
@@ -1235,7 +1417,7 @@
     const attChannel = sb.channel('public:club_rsvps')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'club_rsvps' }, async () => {
         await loadAttendances();
-        renderApp();
+        softRender();
         if (state.activeModalClubId) renderModalAttendees(state.activeModalClubId);
       });
 
@@ -1245,14 +1427,31 @@
         if (state.notificationsEnabled) await pushNotification(payload.new.title, payload.new.message);
       });
 
+    const shareChannel = sb.channel('public:look_shares')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'look_shares', filter: `recipient_id=eq.${state.user.id}` }, async () => {
+        await loadInbox();
+        softRender();
+        pumpPopups();
+      });
+
+    const moveChannel = sb.channel('public:club_change_notices')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'club_change_notices', filter: `user_id=eq.${state.user.id}` }, async () => {
+        await Promise.all([loadClubs(), loadAttendances(), loadMoves()]);
+        softRender();
+        pumpPopups();
+      });
+
+    const channels = [attChannel, noticeChannel, shareChannel, moveChannel];
     if (id !== realtimeSetupId) { // a newer setup or teardown ran while we were waiting
-      sb.removeChannel(attChannel); sb.removeChannel(noticeChannel);
+      channels.forEach(c => sb.removeChannel(c));
       return;
     }
-    state.realtimeChannels.push(attChannel, noticeChannel);
-    attChannel.subscribe();
-    noticeChannel.subscribe();
+    state.realtimeChannels.push(...channels);
+    channels.forEach(c => c.subscribe());
   }
+
+  // live updates must not wipe a box someone is typing in on the Settings page
+  function softRender() { if (state.currentView !== 'settings') renderApp(); }
 
   async function toggleJoin(clubId, event) {
     if (event) event.stopPropagation();
@@ -1271,12 +1470,12 @@
     let left = false;
     if (existing) {
       const { error } = await sb.from('club_rsvps').delete().eq('id', existing.id);
-      if (error) { showToast(`Could not leave: ${error.message}`); return; }
+      if (error) { showError('Could not leave the club', error); return; }
       left = true;
       showToast(`Left ${club.name}`);
     } else {
       const { error } = await sb.from('club_rsvps').insert({ club_id: clubId, user_id: state.user.id, session_date: sessionDate });
-      if (error) { showToast(`Could not join: ${error.message}`); return; }
+      if (error) { showError('Could not join the club', error); return; }
       showToast(`Joined ${club.name}`);
     }
     await refreshAfterRsvp(clubId);
@@ -1343,7 +1542,7 @@
     closeReturnModal();
     if (!(await confirmClash(club, date))) return;
     const { error } = await sb.from('club_rsvps').insert({ club_id: clubId, user_id: state.user.id, session_date: date });
-    if (error) { showToast(`Could not schedule: ${error.message}`); return; }
+    if (error) { showError('Could not schedule your return', error); return; }
     showToast(`You'll be back at ${club.name} on ${dateShort(date)}`);
     await refreshAfterRsvp(clubId);
   }
@@ -1355,7 +1554,7 @@
     const ids = club ? futureRsvps(club).map(r => r.id) : [];
     if (!ids.length) return;
     const { error } = await sb.from('club_rsvps').delete().in('id', ids);
-    if (error) { showToast(`Could not cancel: ${error.message}`); return; }
+    if (error) { showError('Could not cancel', error); return; }
     showToast('Scheduled return cancelled');
     await refreshAfterRsvp(clubId);
   }
@@ -1368,12 +1567,27 @@
   // every event for a club has this id, or this id followed by 'v' and a number
   const gcalEventId = club => 'jhgs' + [...new TextEncoder().encode(String(club.id))].map(b => b.toString(16).padStart(2, '0')).join('');
 
+  // Google's script is only downloaded once you are signed in, so the site opens faster
+  let gsiLoading = null;
+  function loadGsi() {
+    if (window.google?.accounts?.oauth2) return Promise.resolve();
+    if (!gsiLoading) gsiLoading = new Promise((resolve, reject) => {
+      const tag = document.createElement('script');
+      tag.src = 'https://accounts.google.com/gsi/client';
+      tag.async = true;
+      tag.onload = resolve;
+      tag.onerror = () => { gsiLoading = null; tag.remove(); reject(new Error('Google sign-in has not loaded. Try again')); };
+      document.head.appendChild(tag);
+    });
+    return gsiLoading;
+  }
+
   // resolves only with a token that belongs to the school account signed in to this site
   function getGcalToken() {
     if (gcalToken && Date.now() < gcalExpires) return Promise.resolve(gcalToken);
     return new Promise((resolve, reject) => {
       const oauth = window.google?.accounts?.oauth2;
-      if (!oauth) return reject(new Error('Google sign-in has not loaded. Try again'));
+      if (!oauth) { loadGsi().catch(() => {}); return reject(new Error('Google sign-in has not loaded. Try again')); }
       const wanted = String(state.user.email || '').toLowerCase();
       oauth.initTokenClient({
         client_id: GOOGLE_CLIENT_ID,
@@ -1512,7 +1726,7 @@
       await getGcalToken();
       showToast(await job());
     } catch (e) {
-      showToast(e.message);
+      calendarError(e);
     } finally {
       gcalBusy = false;
     }
@@ -1524,6 +1738,7 @@
     if (!club) return;
     await runGcal(async () => {
       const existed = await putGcalEvent(club);
+      await rememberCalendar(club.id, true);
       return `${existed ? 'Updated' : 'Added'} ${club.name} in ${state.user.email}`;
     });
   }
@@ -1535,7 +1750,7 @@
     await runGcal(async () => {
       const failed = [];
       for (const club of clubs) {
-        try { await putGcalEvent(club); }
+        try { await putGcalEvent(club); await rememberCalendar(club.id, true); }
         catch (e) { console.warn('Calendar sync failed:', club.name, e); failed.push(club.name); }
       }
       const done = clubs.length - failed.length;
@@ -1551,6 +1766,7 @@
     await runGcal(async () => {
       let changed = false;
       for (const e of await findGcalEvents(club)) changed = (await endGcalEvent(e)) || changed;
+      await rememberCalendar(club.id, false);
       return changed
         ? `Removed upcoming ${club.name} sessions from ${state.user.email}`
         : `No upcoming ${club.name} sessions in your calendar`;
@@ -1695,7 +1911,7 @@
       const { data, error } = await sb.from('starred_friends').select('friend_id');
       if (error) {
         console.warn('starred_friends read failed:', error);
-        showToast(`Stars are only saved on this device: ${error.message}`);
+        showToast('Stars are only saved on this device for now');
       } else if (data) {
         const server = data.map(r => r.friend_id);
         const dirty = lsGet(starDirtyKey()) === '1';
@@ -1706,7 +1922,7 @@
           let ok = true;
           if (add.length) {
             const r = await sb.from('starred_friends').upsert(add.map(f => ({ user_id: state.user.id, friend_id: f })), { onConflict: 'user_id,friend_id', ignoreDuplicates: true });
-            if (r.error) { ok = false; console.warn('starred_friends push failed:', r.error); showToast(`Could not save stars: ${r.error.message}`); }
+            if (r.error) { ok = false; console.warn('starred_friends push failed:', r.error); showToast('Could not save your stars online'); }
           }
           if (ok && del.length) {
             const r = await sb.from('starred_friends').delete().eq('user_id', state.user.id).in('friend_id', del);
@@ -1769,7 +1985,7 @@
     if (error) {
       console.warn('Could not sync starred friends:', error);
       lsSet(starDirtyKey(), '1');
-      showToast(`Saved on this device only: ${error.message}`);
+      showToast('Saved on this device only');
     }
   }
 
@@ -1823,7 +2039,7 @@
     return `<div class="people" style="max-height:none">${ids.map(id => {
       const i = state.starredInfo[id] || {};
       const name = i.full_name || 'JHGS student';
-      const src = i.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0F2439&color=C59B27`;
+      const src = i.avatar_url || initialsAvatar(name);
       return `<div class="person"><img src="${esc(src)}" alt="" referrerpolicy="no-referrer" />
         <div style="flex:1;min-width:0"><div class="nm">${esc(name)}</div><div class="yr">${i.year_group ? `Year ${i.year_group}` : ''}</div></div>
         <button class="star on" title="Unstar" onclick="toggleStar('${esc(id)}', event)">&#9733;</button></div>`;
@@ -1833,7 +2049,7 @@
   /* ---------- profiles ---------- */
   async function loadAllProfiles() {
     const { data, error } = await sb.from('profiles').select('id, full_name, avatar_url, year_group, role').order('full_name');
-    if (error) { console.warn('profiles read failed:', error); showToast(`Could not load profiles: ${error.message}`); }
+    if (error) { console.warn('profiles read failed:', error); showError('Could not load profiles', error); }
     state.allProfiles = error ? (state.allProfiles || []) : (data || []);
     state.allProfiles.forEach(p => { if (state.starred.has(p.id)) state.starredInfo[p.id] = { full_name: p.full_name, avatar_url: p.avatar_url, year_group: p.year_group }; });
     saveStarredLocal();
@@ -1858,7 +2074,7 @@
 
     const card = p => {
       const name = p.full_name || 'JHGS student';
-      const src = p.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0F2439&color=C59B27`;
+      const src = p.avatar_url || initialsAvatar(name);
       const clubs = [...(going[p.id] || [])];
       const me = p.id === state.user.id;
       return `<article class="card" style="cursor:default">
@@ -1902,7 +2118,7 @@
 
   async function pushNotification(title, body) {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
-    const options = { body, icon: 'https://ui-avatars.com/api/?name=JH&background=0F2439&color=C59B27', tag: `${title}-${body}` };
+    const options = { body, icon: './icons/Icon-App-60x60@3x.png', tag: `${title}-${body}` };
     const reg = await ensureServiceWorker();
     if (reg && reg.showNotification) await reg.showNotification(title, options);
     else new Notification(title, options);
@@ -1967,6 +2183,7 @@
     if (view === 'admin' && !isAdmin()) view = 'timetable';
     state.currentView = view;
     if (view === 'profiles') loadAllProfiles();
+    if (view === 'settings' && state.backgrounds === null) { state.backgrounds = []; loadBackgrounds(); }
     if (view === 'suggested') {
       loadSuggestions().then(() => { if (state.currentView === 'suggested') renderApp(); });
     }
@@ -2057,6 +2274,7 @@
 
   /* ---------- club cards and groups ---------- */
   function renderClubCard(club, opts = {}) {
+    if (state.guest) return guestCard(club, opts);
     const attendees = attendeesFor(club);
     const isGoing = attendees.some(r => r.user_id === state.user.id);
     const code = getClassroomCode(club);
@@ -2075,7 +2293,7 @@
           ${code ? `<span class="code">${esc(code)}</span>` : ''}
         </div>
         ${settings.showDescriptions && club.description ? `<p class="club-desc">${esc(club.description)}</p>` : ''}
-        ${attendees.length ? `<div class="going-row">${avatarStack(attendees, 5)}<span>${attendees.length} going</span></div>` : ''}
+        ${state.fresh !== false && attendees.length ? `<div class="going-row">${avatarStack(attendees, 5)}<span>${attendees.length} going</span></div>` : ''}
         ${returnDateFor(club) ? `<div class="return-row"><span>Auto-joining ${esc(dateShort(returnDateFor(club)))}</span><button class="link" onclick="cancelReturn('${id}', event)">Cancel</button></div>` : ''}
         <div class="club-foot">
           <button class="link" onclick="addToGoogleClassroom('${id}', event)">${code ? 'Join Classroom' : 'Add code'}</button>
@@ -2096,7 +2314,7 @@
   function avatarHtml(a) {
     const p = a.profiles || {};
     const name = p.full_name || 'Student';
-    return `<span class="av" title="${esc(name)}">${esc(name.trim().charAt(0).toUpperCase() || '?')}${p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
+    return `<span class="av" title="${esc(name)}">${esc(name.trim().charAt(0).toUpperCase() || '?')}${p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
   }
   function avatarStack(list, max = 4) {
     if (!list.length) return '';
@@ -2231,8 +2449,74 @@
   const block = (title, desc, control) => `
     <section class="set-block">
       <div><h3>${title}</h3>${desc ? `<p>${desc}</p>` : ''}</div>
-      <div>${control}</div>
+      <div style="min-width:0">${control}</div>
     </section>`;
+
+  const SPARKLE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 3c.8 4.4 2.6 6.2 7 7-4.4.8-6.2 2.6-7 7-.8-4.4-2.6-6.2-7-7 4.4-.8 6.2-2.6 7-7zM18 14c.4 2.1 1.3 3 3.4 3.4-2.1.4-3 1.3-3.4 3.4-.4-2.1-1.3-3-3.4-3.4 2.1-.4 3-1.3 3.4-3.4z"/></svg>';
+
+  const currentItem = (kind, name) => readPayload(makePayload(kind, name || (kind === 'theme' ? 'My theme' : 'My settings')));
+  async function sendCurrent(kind) {
+    const name = await askName(kind === 'theme' ? 'Name the theme you are sending' : 'Name the preset you are sending', kind === 'theme' ? 'My theme' : 'My settings');
+    if (name) setTimeout(() => openSend(currentItem(kind, name)), 0);
+  }
+
+  function savedListHtml(kind) {
+    if (state.savedError) return `<p class="empty">Your saved ${kind}s could not be loaded. <button class="link" onclick="loadSaved().then(renderApp)">Try again</button></p>`;
+    const rows = (state.saved || []).filter(s => s.kind === kind);
+    if (!rows.length) return '<p class="empty">Nothing saved yet.</p>';
+    return `<div class="saved">${rows.map(r => {
+      const id = esc(r.id);
+      return `<div class="saved-row"><span class="nm">${esc(r.name)}</span>
+        <button class="btn sm" onclick="useSaved('${id}')">Apply</button>
+        <button class="btn sm" onclick="openSend(savedItem('${id}'))">Send</button>
+        <button class="btn sm" onclick="copyCode(savedItem('${id}'))">Copy code</button>
+        <button class="link" onclick="renameSaved('${id}')">Rename</button>
+        <button class="link" onclick="deleteSaved('${id}')">Delete</button></div>`;
+    }).join('')}</div>`;
+  }
+
+  function inboxHtml() {
+    if (!state.inbox.length) return '<p class="empty">Nothing has been shared with you yet.</p>';
+    return `<div class="saved" style="margin-top:0">${state.inbox.map(r => {
+      const id = esc(r.id);
+      return `<div class="saved-row"><span class="nm">${esc(r.name)}<small>${r.kind === 'theme' ? 'Theme' : 'Preset'} from ${esc(r.sender_name || 'someone')}, ${esc(dateShort(r.created_at))}</small></span>
+        <button class="btn sm" onclick="useShare('${id}', 'try')">Try it</button>
+        <button class="btn sm" onclick="useShare('${id}', 'save')">Save</button>
+        <button class="link" onclick="deleteShare('${id}')">Remove</button></div>`;
+    }).join('')}</div>`;
+  }
+
+  function backgroundHtml() {
+    const g = settings.gradient;
+    const shown = document.documentElement.dataset.backdrop;
+    const thumbs = (state.backgrounds || []).map((p, i) => `<div class="thumb ${settings.bg.path === p ? 'on' : ''}">
+        <img src="${esc(bgUrl(p))}" alt="" loading="lazy">
+        <button class="use" aria-label="Use picture ${i + 1}" data-path="${esc(p)}" onclick="useBackground(this.dataset.path)"></button>
+        <button class="del" aria-label="Delete picture ${i + 1}" data-path="${esc(p)}" onclick="deleteBackground(this.dataset.path)">&times;</button></div>`).join('');
+    return `
+      <div class="seg">
+        <button class="opt ${g.on || settings.bg.path ? '' : 'on'}" onclick="editSettings(s => { s.gradient.on = false; s.bg.path = ''; }, { label: 'Theme saved' })">Plain</button>
+        <button class="opt ${g.on ? 'on' : ''}" onclick="setGradient('on', true)">Gradient</button>
+        <label class="opt ${settings.bg.path ? 'on' : ''}" for="bgFile">Upload a picture</label>
+        <input id="bgFile" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="uploadBackground(this)">
+      </div>
+      ${g.on ? `<div class="pickers">
+        <label class="picker"><input type="color" value="${g.from}" oninput="setGradient('from', this.value, this)"> From</label>
+        <label class="picker"><input type="color" value="${g.to}" oninput="setGradient('to', this.value, this)"> To</label>
+        <label class="picker">Angle <input type="range" min="0" max="360" step="5" value="${g.angle}" oninput="setGradient('angle', Number(this.value), this)"></label>
+      </div>${shown ? '' : '<p class="field-hint">This gradient is hidden because text would be hard to read on it with this theme. Pick new colours.</p>'}` : ''}
+      ${settings.bg.path ? `<div class="pickers"><label class="picker">Fade the picture <input type="range" min="40" max="95" step="5" value="${settings.bg.dim}" oninput="setDim(this.value)"></label></div>` : ''}
+      ${thumbs ? `<div class="thumbs">${thumbs}</div>` : ''}
+      <span class="field-hint">Pictures are stored online so they follow you. Anyone who has a picture’s link can open it, so do not upload photos of people.</span>`;
+  }
+
+  function fontsHtml() {
+    return `
+      <p class="muted" style="font-size:12.5px;margin-bottom:8px">Text: <strong>${esc(settings.font || 'Instrument Sans')}</strong>. Headings: <strong>${esc(settings.headFont || 'Newsreader')}</strong>.</p>
+      <input id="fontSearch" class="input" style="max-width:320px" placeholder="Search Google Fonts" autocomplete="off" value="${esc(state.fontQuery)}" oninput="searchFonts(this.value)">
+      <div id="fontResults" class="row-gap"></div>
+      ${settings.font || settings.headFont ? '<button class="btn sm row-gap" onclick="useFont(\'font\', \'\')">Back to the normal fonts</button>' : ''}`;
+  }
 
   function renderSettings(main) {
     const themeTiles = Object.entries(THEMES).map(([key, t]) => {
@@ -2260,21 +2544,29 @@
     const on = notifStatusText() === 'On';
 
     main.innerHTML = `
-      <div class="page-head"><div><h1>Settings</h1></div></div>
+      <div class="page-head"><div><h1>Settings</h1><p>Changes save as you make them.</p></div></div>
       <div class="settings">
-        ${block('Theme', '', `<div class="themes">${themeTiles}</div>${custom}`)}
+        ${block(`Theme <button class="ai-btn" onclick="openHelper()" title="Theme helper" aria-label="Theme helper">${SPARKLE}</button>`, 'Press the sparkle to describe a theme.',
+          `<div class="themes">${themeTiles}</div>${custom}
+           <div class="seg row-gap"><button class="opt" onclick="saveCurrent('theme')">Save this theme</button></div>${savedListHtml('theme')}`)}
         ${block('Accent colour', '', `
           <div class="swatches">${swatches}
             <label class="picker" style="margin-left:6px"><input type="color" value="${settings.accent}" oninput="setAccentLive(this.value)" onchange="renderApp()"> Custom</label>
           </div>`)}
-        ${block('Share theme', '', `
-          <div class="seg"><button class="opt" onclick="copyThemeCode()">Copy code</button><button class="opt" onclick="downloadTheme()">Download file</button></div>
+        ${block('Background', '', backgroundHtml())}
+        ${block('Fonts', 'From Google Fonts.', fontsHtml())}
+        ${block('Share theme', 'Send it to someone, or use a code.', `
+          <div class="seg"><button class="opt" onclick="sendCurrent('theme')">Send to someone</button><button class="opt" onclick="copyCode(currentItem('theme'))">Copy code</button><button class="opt" onclick="downloadItem(currentItem('theme'))">Download file</button></div>
           <div class="pickers" style="align-items:center">
-            <input id="themeImport" class="input" style="max-width:280px" placeholder="Paste a theme code" />
-            <button class="btn sm" onclick="importThemeFromInput()">Apply</button>
-            <label class="btn sm" for="themeFile">Open file</label>
-            <input id="themeFile" type="file" accept=".json,application/json" style="display:none" onchange="importThemeFile(this)" />
+            <input id="codeInput" class="input" style="max-width:280px" placeholder="Paste a theme or preset code" />
+            <button class="btn sm" onclick="openCodeText(document.getElementById('codeInput').value)">Open</button>
+            <label class="btn sm" for="codeFile">Open file</label>
+            <input id="codeFile" type="file" accept=".json,application/json" class="hidden" onchange="openCodeFile(this)" />
           </div>`)}
+        ${block('Setting presets', 'Layout, day order, sorting, time format, slots, card size, descriptions and year filter.', `
+          <div class="seg"><button class="opt" onclick="saveCurrent('preset')">Save current settings</button><button class="opt" onclick="sendCurrent('preset')">Send to someone</button><button class="opt" onclick="copyCode(currentItem('preset'))">Copy code</button></div>
+          ${savedListHtml('preset')}`)}
+        ${block('Shared with you', '', inboxHtml())}
         ${block('Layout', '', seg('layout', [['columns', 'Columns (days left to right)'], ['rows', 'Rows (days top to bottom)'], ['grid', 'Grid (one list of cards)']]))}
         ${block('Day order', '', seg('dayOrder', [['mon-fri', 'Monday first'], ['fri-mon', 'Friday first'], ['today-first', 'Today first']]))}
         ${block('Sort by', '', seg('sortBy', [['time', 'Start time'], ['name', 'Name']]))}
@@ -2286,8 +2578,9 @@
         ${block('Starred friends', 'Only you can see this list.', starredListHtml())}
         ${block('Google Calendar', `Every club you've joined, added to ${esc(state.user.email)}.`, `<div class="seg"><button class="opt" onclick="syncFullCalendar()">Sync full calendar</button><button class="opt" onclick="exportIcs()">Download .ics</button></div>`)}
         ${block('Export', '', `<div class="seg"><button class="opt" onclick="exportFullTimetablePng()">Export full timetable</button><button class="opt" onclick="exportYourTimetablePng()">Export your timetable</button></div>`)}
-        ${block('Reset', '', `<button class="btn sm" onclick="resetSettings()">Reset</button>`)}
+        ${block('Reset', 'Puts every setting back. You can undo it.', `<button class="btn sm" onclick="resetSettings()">Reset</button>`)}
       </div>`;
+    searchFonts(state.fontQuery);
   }
 
   /* ---------- admin ---------- */
@@ -2403,7 +2696,7 @@
       club_id: clubId
     };
     const error = await insertNotice(row, club);
-    if (error) { showToast(`Could not send: ${error.message}`); return; }
+    if (error) { showError('Could not send the notice', error); return; }
     showToast(club ? `Notice sent to ${club.name}` : 'Notice sent');
     form.reset();
     await loadNotices();
@@ -2497,7 +2790,7 @@
       reviewed_by: state.user.id,
       reviewed_at: new Date().toISOString()
     }).eq('id', id);
-    if (error) { showToast(`Could not update submission: ${error.message}`); return false; }
+    if (error) { showError('Could not update the report', error); return false; }
     if (!quiet) showToast(status === 'approved' ? 'Approved and saved' : 'Dismissed');
     await loadSubmissions();
     renderApp();
@@ -2517,10 +2810,13 @@
     renderAppInner();
     equalizeCards();
   }
-  window.addEventListener('resize', equalizeCards);
+  let resizeFrame = 0;
+  window.addEventListener('resize', () => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(equalizeCards); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(equalizeCards);
+  document.fonts?.addEventListener?.('loadingdone', equalizeCards);
 
   function renderAppInner() {
+    if (state.guest) return renderGuest(document.getElementById('mainContent'));
     if (!state.user) return;
     document.getElementById('myClubsBadge').textContent =
       new Set(state.attendances.filter(r => r.user_id === state.user.id).map(r => r.club_id)).size;
@@ -2528,6 +2824,8 @@
 
     const main = document.getElementById('mainContent');
     const view = state.currentView;
+    if (!state.fresh && !state.clubs.length) { main.innerHTML = '<div class="page-head"><div><h1>Loading</h1></div></div>'; return; }
+    if (view !== 'settings') document.getElementById('tools').style.visibility = 'visible';
     document.getElementById('tools').style.visibility = (view === 'settings' || view === 'admin' || view === 'free' || view === 'suggested') ? 'hidden' : 'visible';
 
     if (view === 'admin') {
@@ -2605,9 +2903,9 @@
     document.getElementById('modalAttendeeCount').textContent = `${attendees.length} going`;
     document.getElementById('modalAttendeeList').innerHTML = attendees.map(a => {
       const p = a.profiles || {};
-      const src = p.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.full_name || 'J')}&background=0F2439&color=C59B27`;
+      const src = p.avatar_url || initialsAvatar(p.full_name || 'J');
       return `<div class="person">
-        <img src="${esc(src)}" alt="" />
+        <img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" />
         <div style="flex:1;min-width:0"><div class="nm">${esc(p.full_name || 'JHGS student')}</div><div class="yr">${p.year_group ? `Year ${p.year_group}` : 'Staff'}</div></div>
         ${a.user_id !== state.user.id ? `<button class="star ${isStarred(a.user_id) ? 'on' : ''}" title="${isStarred(a.user_id) ? 'Unstar' : 'Star'}" onclick="toggleStar('${esc(a.user_id)}', event)">${isStarred(a.user_id) ? '\u2605' : '\u2606'}</button>` : ''}
       </div>`;
@@ -2617,6 +2915,7 @@
   function closeClubModal() {
     state.activeModalClubId = null;
     document.getElementById('clubModal').classList.remove('open');
+    setTimeout(pumpPopups, 250);
   }
 
   /* ---------- time slot detection ---------- */
@@ -2740,7 +3039,7 @@
 
     if (error) {
       console.error('Submission failed:', error);
-      showToast(`Could not submit: ${error.message}`);
+      showError('Could not submit', error);
       return;
     }
 
@@ -2865,7 +3164,7 @@
 
     if (error) {
       console.error('Suggestion failed:', error);
-      showToast(error.code === '23505' ? `${name} has already been suggested. Upvote it instead` : `Could not submit: ${error.message}`);
+      if (error.code === '23505') showToast(`${name} has already been suggested. Upvote it instead`); else showError('Could not suggest the club', error);
       return;
     }
     closeNewClubModal();
@@ -2883,7 +3182,7 @@
       const { error } = current === value
         ? await sb.from('club_suggestion_votes').delete().eq('suggestion_id', id).eq('user_id', state.user.id)
         : await sb.from('club_suggestion_votes').upsert({ suggestion_id: id, user_id: state.user.id, vote: value }, { onConflict: 'suggestion_id,user_id' });
-      if (error) { showToast(`Could not vote: ${error.message}`); return; }
+      if (error) { showError('Could not vote', error); return; }
       await loadSuggestions();
       renderApp();
     } finally {
@@ -2896,7 +3195,7 @@
     const s = state.suggestions.find(x => x.id === id);
     if (!confirm(`Delete "${s ? s.name : 'this suggestion'}"? This cannot be undone.`)) return;
     const { data, error } = await sb.from('club_suggestions').delete().eq('id', id).select('id');
-    if (error) { showToast(`Could not delete: ${error.message}`); return; }
+    if (error) { showError('Could not delete', error); return; }
     if (!data || !data.length) { showToast('You cannot delete that suggestion'); return; }
     showToast('Suggestion deleted');
     await loadSuggestions();
@@ -2905,7 +3204,7 @@
 
   async function dismissReports(id) {
     const { error } = await sb.from('club_suggestion_reports').delete().eq('suggestion_id', id);
-    if (error) { showToast(`Could not clear reports: ${error.message}`); return; }
+    if (error) { showError('Could not clear the reports', error); return; }
     showToast('Reports cleared');
     await loadSuggestions();
     renderApp();
@@ -2936,7 +3235,7 @@
     btn.disabled = false;
     closeReportModal();
     if (error) {
-      showToast(error.code === '23505' ? 'You have already reported that' : `Could not report: ${error.message}`);
+      if (error.code === '23505') showToast('You have already reported that'); else showError('Could not report it', error);
       return;
     }
     await loadSuggestions();
@@ -3180,8 +3479,8 @@
     const slotLabels = { 'Before School': 'Before school', 'Lunchtime': 'Lunchtime', 'After School': 'After school' };
     const slots = [...SLOTS, ...clubs.map(c => c.time_slot).filter(s => s && !SLOTS.includes(s)).filter((v, i, a) => a.indexOf(v) === i)];
 
-    const UI = '"Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif';
-    const HEAD = '"Newsreader", Georgia, serif';
+    const UI = `"${settings.font || 'Instrument Sans'}", system-ui, -apple-system, "Segoe UI", sans-serif`;
+    const HEAD = `"${settings.headFont || 'Newsreader'}", Georgia, serif`;
     const W = 1600, pad = 44, slotColW = 152, gap = 10, headH = 44;
     const colW = (W - pad * 2 - slotColW - gap * days.length) / days.length;
     const rowH = slots.map(slot => {
@@ -3267,7 +3566,7 @@
     const clubs = state.clubs;
     await renderTimetableTablePng(
       clubs,
-      'JHGS Clubs — Full Timetable',
+      'JHGS Clubs: Full Timetable',
       `${clubs.length} ${clubs.length === 1 ? 'club' : 'clubs'} (all years)`,
       'jhgs-full-timetable.png',
       true
@@ -3309,8 +3608,8 @@
     canvas.width = W * 2; canvas.height = H * 2;
     const ctx = canvas.getContext('2d');
     ctx.scale(2, 2);
-    const UI = '"Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif';
-    const HEAD = '"Newsreader", Georgia, serif';
+    const UI = `"${settings.font || 'Instrument Sans'}", system-ui, -apple-system, "Segoe UI", sans-serif`;
+    const HEAD = `"${settings.headFont || 'Newsreader'}", Georgia, serif`;
     const rr = (x, y, w, h, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
     const fit = (text, maxW) => {
       if (ctx.measureText(text).width <= maxW) return text;
@@ -3444,49 +3743,6 @@
   }
   function closeCompare() { document.getElementById('compareModal').classList.remove('open'); }
 
-  /* ---------- sharing a theme ---------- */
-  const THEME_KEYS = ['system', 'light', 'dark', 'space', 'custom'];
-  const HEX = /^#[0-9a-f]{6}$/i;
-  const themeObject = () => ({ v: 1, theme: settings.theme, accent: settings.accent, custom: { ...settings.custom } });
-  const themeCode = () => 'JHGS-THEME:' + b64url(JSON.stringify(themeObject()));
-
-  async function copyThemeCode() {
-    const code = themeCode();
-    try { await navigator.clipboard.writeText(code); showToast('Theme code copied'); }
-    catch { showToast('Could not copy. Use Download file'); }
-  }
-  function downloadTheme() {
-    downloadBlob('jhgs-theme.json', new Blob([JSON.stringify(themeObject(), null, 2)], { type: 'application/json' }));
-  }
-  function importThemeText(text) {
-    try {
-      const t = String(text).trim();
-      const o = JSON.parse(t.startsWith('JHGS-THEME:') ? unb64url(t.slice(11)) : t);
-      const ok = o && o.v === 1 && THEME_KEYS.includes(o.theme) && HEX.test(o.accent) && o.custom
-        && HEX.test(o.custom.bg) && HEX.test(o.custom.surface) && HEX.test(o.custom.text);
-      if (!ok) throw new Error('bad theme');
-      if (!customReadable(o.custom)) {
-        showToast(`Theme rejected: text and background contrast is too low (${contrastRatio(o.custom.bg, o.custom.text).toFixed(1)}:1, needs ${MIN_CONTRAST}:1)`);
-        return;
-      }
-      settings.theme = o.theme;
-      settings.accent = o.accent;
-      settings.custom = { bg: o.custom.bg, surface: o.custom.surface, text: o.custom.text };
-      saveSettings();
-      applyAppearance();
-      renderApp();
-      showToast('Theme applied');
-    } catch {
-      showToast('That is not a valid theme');
-    }
-  }
-  function importThemeFromInput() { importThemeText(document.getElementById('themeImport').value); }
-  async function importThemeFile(input) {
-    const file = input.files && input.files[0];
-    if (file) importThemeText(await file.text());
-    input.value = '';
-  }
-
   /* ---------- offline copy ---------- */
   function saveSnapshot() {
     if (!state.user || !state.profile || state.offline) return;
@@ -3520,6 +3776,1198 @@
   }
   window.addEventListener('online', () => { if (state.offline) location.reload(); });
 
+  /* ---------- popups, errors and undo ---------- */
+  const $ = id => document.getElementById(id);
+  const clone = o => JSON.parse(JSON.stringify(o));
+
+  // turns a technical error into words a person can use. The raw error only goes to the console.
+  function explainError(err) {
+    const msg = String(err?.message || err?.error_description || err || '');
+    const code = String(err?.code || err?.statusCode || err?.status || '');
+    const has = re => re.test(msg);
+    if (!navigator.onLine || has(/failed to fetch|networkerror|network request|load failed/i))
+      return ['No connection', 'Your device could not reach the server.', 'Check your Wi-Fi or mobile data, then try again.'];
+    if (has(/share_limit/)) return ['Too many shares', 'You have sent a lot in the last hour.', 'Try again a bit later.'];
+    if (has(/does not exist|schema cache|could not find the|bucket not found/i) || /42P01|PGRST20[245]/.test(code))
+      return ['Not set up yet', 'The database is missing something this feature needs.', 'Ask the site admin to run the latest SQL.'];
+    if (code === '23505' || has(/duplicate key/i)) return ['Already done', 'That has already been saved.', 'You do not need to do it again.'];
+    if (has(/jwt|session.*expired|not authenticated/i) || code === '401')
+      return ['Signed out', 'Your sign in has expired.', 'Sign out, then sign in again.'];
+    if (code === '42501' || code === '403' || has(/row-level security|permission denied|not authorized|unauthorized|\b403\b/i))
+      return ['Not allowed', 'Your account does not have permission to do that.', 'Sign in with your school account. If it keeps happening, tell an admin.'];
+    if (code === '413' || has(/too large|maximum allowed size|exceeded/i)) return ['Too big', 'That file is larger than the limit.', 'Pick a smaller image.'];
+    if (has(/mime type|not supported/i)) return ['Wrong file type', 'That kind of file cannot be used.', 'Use a JPG, PNG or WebP image.'];
+    if (code === '429' || has(/rate limit|too many requests/i)) return ['Slow down', 'There were too many requests at once.', 'Wait a minute and try again.'];
+    return ['Something went wrong', 'That did not finish.', 'Try again. If it keeps happening, tell the developer.'];
+  }
+  function showError(context, err) {
+    if (err) console.warn(context, err);
+    const [title, meaning, fix] = explainError(err);
+    showMessage(title, `${context}. ${meaning}`, fix);
+  }
+  function showMessage(title, what, fix = '') {
+    $('errTitle').textContent = title;
+    $('errWhat').textContent = what;
+    $('errFix').textContent = fix;
+    $('errModal').classList.add('open');
+    $('errOk').focus();
+  }
+  function closeError() { $('errModal').classList.remove('open'); }
+
+  // one general popup, filled in by whoever opens it
+  let popCloseHandler = null;
+  function openPop({ title, sub = '', html = '', buttons = [], onClose = null }) {
+    popCloseHandler = onClose;
+    $('popTitle').textContent = title;
+    $('popSub').textContent = sub;
+    $('popBody').innerHTML = html;
+    const row = $('popButtons');
+    row.innerHTML = '';
+    buttons.forEach(b => {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = `btn ${b.primary ? 'primary' : ''}`;
+      el.textContent = b.label;
+      if (b.id) el.id = b.id;
+      el.onclick = b.onClick;
+      row.appendChild(el);
+    });
+    row.classList.toggle('hidden', !buttons.length);
+    $('popModal').classList.add('open');
+  }
+  // dismissed = the person closed it without choosing anything
+  function closePop(dismissed = false) {
+    const handler = popCloseHandler;
+    popCloseHandler = null;
+    $('popModal').classList.remove('open');
+    if (dismissed === true && handler) handler();
+    setTimeout(pumpPopups, 250);
+  }
+  const popOpen = () => $('popModal').classList.contains('open');
+
+  function askName(title, initial = '') {
+    return new Promise(resolve => {
+      openPop({
+        title,
+        html: `<form id="nameForm"><label class="lbl" for="nameInput">Name</label><input id="nameInput" class="input" maxlength="40" autocomplete="off" value="${esc(initial)}"></form>`,
+        buttons: [
+          { label: 'Cancel', onClick: () => { closePop(); resolve(null); } },
+          { label: 'Save', primary: true, onClick: () => $('nameForm').requestSubmit() }
+        ],
+        onClose: () => resolve(null)
+      });
+      $('nameForm').onsubmit = e => {
+        e.preventDefault();
+        const v = $('nameInput').value.replace(/\s+/g, ' ').trim().slice(0, 40);
+        if (!v) { showToast('Give it a name'); return; }
+        closePop();
+        resolve(v);
+      };
+      $('nameInput').focus();
+      $('nameInput').select();
+    });
+  }
+
+  // the bar with Undo (and Keep while trying something)
+  let barTimer = null;
+  function showBar(text, actions, ms = 0) {
+    clearTimeout(barTimer);
+    const bar = $('undoBar');
+    bar.innerHTML = `<span>${esc(text)}</span>`;
+    actions.forEach(([label, fn]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.onclick = () => { hideBar(); fn(); };
+      bar.appendChild(b);
+    });
+    bar.classList.add('show');
+    if (ms) barTimer = setTimeout(hideBar, ms);
+  }
+  function hideBar() { clearTimeout(barTimer); $('undoBar').classList.remove('show'); }
+
+  /* ---------- changing settings: always saved, always undoable ---------- */
+  let editBefore = null, editTimer = null;
+
+  function commitSettings() {
+    saveSettings();
+    applyAppearance();
+    queueCloudSave();
+  }
+  function refreshAfterSettings() {
+    if (state.user) syncYearUI();
+    renderApp();
+  }
+  function restoreSettings(before) {
+    clearTimeout(editTimer);
+    editBefore = null;
+    settings = clone(before);
+    commitSettings();
+    refreshAfterSettings();
+    showToast('Undone');
+  }
+  function editSettings(mutate, { render = true, label = 'Saved' } = {}) {
+    if (!editBefore) editBefore = clone(settings);
+    if (lsGet('jhgs_trial')) endTrial();   // changing something by hand keeps what you were trying
+    mutate(settings);
+    commitSettings();
+    if (render) refreshAfterSettings();
+    clearTimeout(editTimer);
+    // colour pickers and sliders fire many times, so offer one Undo once they settle
+    editTimer = setTimeout(() => {
+      const before = editBefore;
+      editBefore = null;
+      if (before && JSON.stringify(before) !== JSON.stringify(settings)) showBar(label, [['Undo', () => restoreSettings(before)]], 8000);
+    }, 600);
+  }
+
+  function setSetting(key, value) {
+    if (settings[key] === value) return;
+    if (key === 'theme' && value === 'custom' && !customReadable(settings.custom)) {
+      showToast('Custom colours are too hard to read. Change the background or text colour first');
+      return;
+    }
+    editSettings(s => { s[key] = value; }, { label: key === 'theme' || key === 'accent' ? 'Theme saved' : 'Setting saved' });
+  }
+  function setCustom(key, value, el) {
+    const next = { ...settings.custom, [key]: value };
+    if (!customReadable(next)) {
+      // block the change and snap the picker back so the UI can't become unreadable
+      if (el) el.value = settings.custom[key];
+      showToast(`Text and background are too similar (contrast ${contrastRatio(next.bg, next.text).toFixed(1)}:1, needs ${MIN_CONTRAST}:1)`);
+      return;
+    }
+    editSettings(s => { s.custom = next; s.theme = 'custom'; }, { render: false, label: 'Theme saved' });
+  }
+  function setAccentLive(value) {
+    editSettings(s => { s.accent = value; }, { render: false, label: 'Theme saved' });
+  }
+  function resetSettings() {
+    editSettings(s => Object.assign(s, loadDefaults()), { label: 'Everything reset' });
+  }
+  function loadDefaults() { return clone(DEFAULT_SETTINGS); }
+
+  /* ---------- checking themes and presets that came from somewhere else ---------- */
+  const PREF_CHOICES = {
+    layout: ['columns', 'rows', 'grid'], dayOrder: ['mon-fri', 'fri-mon', 'today-first'], sortBy: ['time', 'name'],
+    timeFormat: ['24h', '12h'], groupBySlot: [true, false], density: ['comfortable', 'compact'],
+    showDescriptions: [true, false], yearFilter: ['hide', 'all']
+  };
+  const PREF_WORDS = {
+    layout: ['Layout', { columns: 'Columns', rows: 'Rows', grid: 'Grid' }],
+    dayOrder: ['Day order', { 'mon-fri': 'Monday first', 'fri-mon': 'Friday first', 'today-first': 'Today first' }],
+    sortBy: ['Sort by', { time: 'Start time', name: 'Name' }],
+    timeFormat: ['Time', { '24h': '24 hour', '12h': '12 hour' }],
+    groupBySlot: ['Slots', { true: 'Grouped', false: 'One list' }],
+    density: ['Cards', { comfortable: 'Comfortable', compact: 'Compact' }],
+    showDescriptions: ['Descriptions', { true: 'Shown', false: 'Hidden' }],
+    yearFilter: ['Years', { hide: 'Mine only', all: 'All' }]
+  };
+  const pickLook = s => ({ theme: s.theme, accent: s.accent, custom: { ...s.custom }, font: s.font, headFont: s.headFont, gradient: { ...s.gradient }, bg: { ...s.bg } });
+  const pickPrefs = s => Object.fromEntries(Object.keys(PREF_CHOICES).map(k => [k, s[k]]));
+
+  function cleanLook(o) {
+    if (!o || !THEME_KEYS.includes(o.theme) || !HEX.test(o.accent)) return null;
+    const c = o.custom || {};
+    const custom = [c.bg, c.surface, c.text].every(v => HEX.test(v)) ? { bg: c.bg, surface: c.surface, text: c.text } : { ...DEFAULT_SETTINGS.custom };
+    if (o.theme === 'custom' && !customReadable(custom)) return null;
+    const g = o.gradient || {}, b = o.bg || {};
+    const angle = Number(g.angle);
+    const dim = Number(b.dim);
+    return {
+      theme: o.theme,
+      accent: o.accent,
+      custom,
+      font: FONT_NAME.test(o.font || '') ? o.font : '',
+      headFont: FONT_NAME.test(o.headFont || '') ? o.headFont : '',
+      gradient: {
+        on: g.on === true,
+        from: HEX.test(g.from) ? g.from : DEFAULT_SETTINGS.gradient.from,
+        to: HEX.test(g.to) ? g.to : DEFAULT_SETTINGS.gradient.to,
+        angle: Number.isFinite(angle) ? Math.min(360, Math.max(0, Math.round(angle))) : 135
+      },
+      bg: {
+        path: BG_PATH.test(b.path || '') ? b.path : '',
+        dim: Number.isFinite(dim) ? Math.min(95, Math.max(40, Math.round(dim))) : 65
+      }
+    };
+  }
+  function cleanPrefs(o) {
+    if (!o || typeof o !== 'object') return null;
+    const out = {};
+    for (const [k, allowed] of Object.entries(PREF_CHOICES)) if (allowed.includes(o[k])) out[k] = o[k];
+    return Object.keys(out).length ? out : null;
+  }
+  // a "payload" is what gets saved, shared and put inside codes
+  function makePayload(kind, name, source = settings) {
+    return kind === 'theme' ? { v: 2, type: 'theme', name, ...pickLook(source) } : { v: 2, type: 'preset', name, prefs: pickPrefs(source) };
+  }
+  function readPayload(o) {
+    if (!o || (o.v !== 1 && o.v !== 2)) return null;
+    const name = String(o.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (o.type === 'preset') {
+      const prefs = cleanPrefs(o.prefs);
+      return prefs ? { kind: 'preset', name: name || 'Preset', prefs } : null;
+    }
+    const look = cleanLook(o);   // version 1 codes had no type, fonts or backgrounds
+    return look ? { kind: 'theme', name: name || 'Theme', look } : null;
+  }
+  const payloadOf = item => item.kind === 'theme'
+    ? { v: 2, type: 'theme', name: item.name, ...item.look }
+    : { v: 2, type: 'preset', name: item.name, prefs: item.prefs };
+
+  function applyInto(s, item) {
+    if (item.kind === 'theme') Object.assign(s, clone(item.look));
+    else Object.assign(s, item.prefs);
+  }
+  function applyItem(item) {
+    editSettings(s => applyInto(s, item), { label: `Applied “${item.name}”` });
+  }
+
+  /* ---------- try it, then keep or undo ---------- */
+  function readTrial() { try { return JSON.parse(lsGet('jhgs_trial') || 'null'); } catch { return null; } }
+  function endTrial() { try { localStorage.removeItem('jhgs_trial'); } catch {} hideBar(); }
+  function showTrialBar() {
+    const t = readTrial();
+    if (!t || t.owner !== state.user?.id) return;
+    showBar(`Trying “${t.name}”`, [['Keep', endTrial], ['Undo', () => { endTrial(); restoreSettings(t.before); }]]);
+  }
+  function tryItem(item) {
+    clearTimeout(editTimer);
+    editBefore = null;
+    const old = readTrial();
+    const before = old && old.owner === state.user?.id ? old.before : clone(settings);
+    applyInto(settings, item);
+    lsSet('jhgs_trial', JSON.stringify({ owner: state.user?.id, name: item.name, before }));
+    commitSettings();
+    refreshAfterSettings();
+    showTrialBar();
+  }
+
+  /* ---------- fonts and backgrounds ---------- */
+  const loadedFonts = new Set(['Instrument Sans', 'Newsreader']);
+  function addFontSheet(href, onFail) {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.onerror = () => { link.remove(); onFail(); };
+    document.head.appendChild(link);
+  }
+  function loadFont(name) {
+    if (!name || !FONT_NAME.test(name) || loadedFonts.has(name)) return;
+    loadedFonts.add(name);
+    const base = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(name).replace(/%20/g, '+')}`;
+    // some fonts only come in one weight, so fall back to asking for no particular weight
+    addFontSheet(`${base}:wght@400;500;600;700&display=swap`, () =>
+      addFontSheet(`${base}&display=swap`, () => loadedFonts.delete(name)));
+  }
+  const bgUrl = path => `${SUPABASE_URL}/storage/v1/object/public/${BG_BUCKET}/${path}`;
+  const textColourFor = theme => (theme === 'custom' ? settings.custom.text : (THEMES[theme] || THEMES.light).text);
+  const gradientReadable = (text, g) => contrastRatio(text, g.from) >= MIN_CONTRAST && contrastRatio(text, g.to) >= MIN_CONTRAST;
+
+  function setGradient(key, value, el) {
+    const next = { ...settings.gradient, [key]: value };
+    const text = textColourFor(document.documentElement.dataset.themeName);
+    if (next.on && !gradientReadable(text, next)) {
+      if (key === 'on') {
+        // start from two colours that suit the current theme
+        const bg = cssHex('--bg'), accent = settings.accent;
+        next.from = bg;
+        next.to = mixHex(bg, accent, 0.18);
+      } else {
+        if (el) el.value = settings.gradient[key];
+        showToast('Text would be hard to read on that colour');
+        return;
+      }
+    }
+    editSettings(s => { s.gradient = next; if (next.on) s.bg.path = ''; }, { render: key === 'on', label: 'Theme saved' });
+  }
+  function setDim(value) { editSettings(s => { s.bg.dim = Number(value); }, { render: false, label: 'Theme saved' }); }
+
+  function mixHex(a, b, amount) {
+    const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const x = p(a), y = p(b);
+    return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * amount).toString(16).padStart(2, '0')).join('');
+  }
+  // the theme's own colours as hex, for the colour pickers
+  function cssHex(name) {
+    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    if (HEX.test(v)) return v;
+    const t = THEMES[document.documentElement.dataset.theme] || THEMES.light;
+    return name === '--bg' ? t.bg : name === '--surface' ? t.surface : t.text;
+  }
+
+  // images are shrunk and re-saved before upload, which also removes camera location data
+  async function uploadBackground(input) {
+    const file = input.files && input.files[0];
+    input.value = '';
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return showMessage('Wrong file type', 'That file is not a picture this can use.', 'Use a JPG, PNG or WebP image.');
+    if (file.size > 20 * 1024 * 1024) return showMessage('Too big', 'That picture is over 20 MB.', 'Pick a smaller one.');
+    if (state.offline) return showToast('You are offline');
+    showToast('Uploading your picture');
+    let blob;
+    try {
+      const bmp = await createImageBitmap(file);
+      const scale = Math.min(1, 1920 / Math.max(bmp.width, bmp.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bmp.width * scale));
+      canvas.height = Math.max(1, Math.round(bmp.height * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      for (const q of [0.82, 0.65, 0.45]) {
+        blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', q));
+        if (blob && blob.size <= 2 * 1024 * 1024) break;
+      }
+      if (!blob) throw new Error('no image');
+    } catch (e) {
+      console.warn(e);
+      return showMessage('Could not read that picture', 'The file looks damaged or is a format your browser cannot open.', 'Try a different picture.');
+    }
+    const path = `${state.user.id}/${crypto.randomUUID()}.jpg`;
+    const { error } = await sb.storage.from(BG_BUCKET).upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+    if (error) {
+      if (/row-level security|unauthorized/i.test(error.message || '') && (state.backgrounds || []).length >= 10)
+        return showMessage('Picture limit reached', 'You can keep 10 background pictures.', 'Delete one, then upload again.');
+      return showError('Could not upload the picture', error);
+    }
+    editSettings(s => { s.bg.path = path; s.gradient.on = false; }, { label: 'Background saved' });
+    await loadBackgrounds();
+  }
+  async function loadBackgrounds() {
+    if (!state.user || state.offline) return;
+    const { data, error } = await sb.storage.from(BG_BUCKET).list(state.user.id, { limit: 20, sortBy: { column: 'created_at', order: 'desc' } });
+    if (error) console.warn('backgrounds list failed', error);
+    state.backgrounds = (data || []).map(f => `${state.user.id}/${f.name}`).filter(p => BG_PATH.test(p));
+    if (state.currentView === 'settings') renderApp();
+  }
+  function useBackground(path) { editSettings(s => { s.bg.path = path; if (path) s.gradient.on = false; }, { label: 'Background saved' }); }
+  async function deleteBackground(path) {
+    if (!confirm('Delete this picture? Saved themes that use it will lose it.')) return;
+    const { error } = await sb.storage.from(BG_BUCKET).remove([path]);
+    if (error) return showError('Could not delete the picture', error);
+    if (settings.bg.path === path) { settings.bg.path = ''; commitSettings(); }
+    await loadBackgrounds();
+  }
+
+  /* ---------- Google Fonts search ---------- */
+  const FALLBACK_FONTS = ('Inter,Roboto,Open Sans,Lato,Montserrat,Poppins,Nunito,Nunito Sans,Raleway,Oswald,Source Sans 3,Work Sans,Rubik,DM Sans,Manrope,' +
+    'Quicksand,Karla,Outfit,Figtree,Lexend,Atkinson Hyperlegible,Comic Neue,Fredoka,Baloo 2,Josefin Sans,Space Grotesk,Sora,Urbanist,Plus Jakarta Sans,' +
+    'Merriweather,Playfair Display,Lora,PT Serif,Libre Baskerville,EB Garamond,Crimson Text,Bitter,Fraunces,DM Serif Display,Cormorant Garamond,' +
+    'JetBrains Mono,Fira Code,Source Code Pro,Space Mono,IBM Plex Mono,Caveat,Pacifico,Dancing Script,Patrick Hand,Shadows Into Light,Indie Flower,' +
+    'Bebas Neue,Anton,Lobster,Orbitron,Press Start 2P,VT323,Bungee,Righteous,Permanent Marker,Instrument Sans,Newsreader').split(',');
+  let fontList = null, fontListLive = false, fontListLoading = null;
+
+  function loadFontList() {
+    if (fontList) return Promise.resolve(fontList);
+    if (fontListLoading) return fontListLoading;
+    fontListLoading = (async () => {
+      try {
+        const cached = JSON.parse(lsGet('jhgs_fonts') || 'null');
+        if (GOOGLE_FONTS_KEY && cached && Date.now() - cached.at < 7 * 86400000) { fontListLive = true; return (fontList = cached.list); }
+        if (GOOGLE_FONTS_KEY) {
+          const res = await fetch(`https://www.googleapis.com/webfonts/v1/webfonts?sort=popularity&fields=items(family)&key=${encodeURIComponent(GOOGLE_FONTS_KEY)}`);
+          if (!res.ok) throw new Error(`Fonts API ${res.status}`);
+          const list = (await res.json()).items.map(i => i.family).filter(f => FONT_NAME.test(f));
+          lsSet('jhgs_fonts', JSON.stringify({ at: Date.now(), list }));
+          fontListLive = true;
+          return (fontList = list);
+        }
+      } catch (e) { console.warn('Google Fonts list failed', e); }
+      return (fontList = FALLBACK_FONTS);
+    })();
+    return fontListLoading;
+  }
+  async function searchFonts(q) {
+    state.fontQuery = q;
+    await loadFontList();
+    const box = $('fontResults');
+    if (!box || $('fontSearch')?.value !== q) return;
+    const needle = q.trim().toLowerCase();
+    let found = fontList.filter(f => f.toLowerCase().includes(needle))
+      .sort((a, b) => Number(!a.toLowerCase().startsWith(needle)) - Number(!b.toLowerCase().startsWith(needle))).slice(0, needle ? 12 : 8);
+    const typed = q.trim();
+    if (!fontListLive && typed.length > 2 && FONT_NAME.test(typed) && !found.length) {
+      // without an API key the list is short, so let people type any exact Google Fonts name
+      found = [...found, typed.replace(/\b[a-z]/g, c => c.toUpperCase())];
+    }
+    box.innerHTML = found.map(f => `<div class="font-row"><span>${esc(f)}</span>
+      <button class="btn sm" data-font="${esc(f)}" onclick="useFont('font', this.dataset.font)">Text</button>
+      <button class="btn sm" data-font="${esc(f)}" onclick="useFont('headFont', this.dataset.font)">Headings</button></div>`).join('')
+      || '<p class="empty">No fonts match.</p>';
+  }
+  function useFont(slot, name) {
+    if (!name) return editSettings(s => { s.font = ''; s.headFont = ''; }, { label: 'Fonts reset' });
+    if (!FONT_NAME.test(name)) return;
+    loadFont(name);
+    editSettings(s => { s[slot] = name; }, { label: 'Font saved' });
+  }
+
+  /* ---------- sync with Supabase ---------- */
+  let cloudTimer = null;
+  function queueCloudSave() {
+    if (!state.user || state.guest) return;
+    lsSet('jhgs_prefs_dirty', '1');
+    clearTimeout(cloudTimer);
+    cloudTimer = setTimeout(cloudSave, 500);
+  }
+  async function cloudSave() {
+    if (!state.user || state.offline || !sb) return;
+    const sent = JSON.stringify(settings);
+    const { error } = await sb.from('user_prefs').upsert(
+      { user_id: state.user.id, look: pickLook(settings), prefs: pickPrefs(settings), updated_at: new Date().toISOString() },
+      { onConflict: 'user_id' });
+    if (error) {
+      console.warn('saving settings failed', error);
+      if (!state.cloudWarned) { state.cloudWarned = true; showError('Your settings are saved on this device only', error); }
+    } else if (sent === JSON.stringify(settings)) {
+      try { localStorage.removeItem('jhgs_prefs_dirty'); } catch {}
+    }
+  }
+  window.addEventListener('pagehide', () => { if (lsGet('jhgs_prefs_dirty')) { clearTimeout(cloudTimer); cloudSave(); } });
+
+  async function cloudLoad() {
+    if (state.offline) return;
+    const { data, error } = await sb.from('user_prefs').select('look, prefs').eq('user_id', state.user.id).maybeSingle();
+    if (error) { console.warn('loading settings failed', error); return; }
+    const owner = lsGet('jhgs_settings_owner');
+    const sameOwner = !owner || owner === state.user.id;
+    lsSet('jhgs_settings_owner', state.user.id);
+    if (data && !(sameOwner && lsGet('jhgs_prefs_dirty'))) {
+      const look = cleanLook(data.look), prefs = cleanPrefs(data.prefs);
+      if (look) Object.assign(settings, look);
+      if (prefs) Object.assign(settings, prefs);
+      saveSettings();
+      applyAppearance();
+    } else {
+      if (!sameOwner) { settings = loadDefaults(); saveSettings(); applyAppearance(); }
+      queueCloudSave();
+    }
+  }
+
+  /* ---------- saved themes and presets ---------- */
+  async function loadSaved() {
+    if (state.offline) return;
+    const { data, error } = await sb.from('saved_looks').select('id, kind, name, payload, created_at').order('created_at', { ascending: false });
+    if (error) console.warn('saved_looks read failed', error);
+    state.savedError = error || null;
+    state.saved = data || [];
+  }
+  async function saveItem(item) {
+    if (state.offline) { showToast('You are offline'); return false; }
+    if ((state.saved || []).length >= 50) { showMessage('Saved list is full', 'You can keep 50 themes and presets.', 'Delete one, then save again.'); return false; }
+    const { error } = await sb.from('saved_looks').insert({ user_id: state.user.id, kind: item.kind, name: item.name, payload: payloadOf(item) });
+    if (error) { showError('Could not save it', error); return false; }
+    showToast(`Saved “${item.name}”. Find it in Settings`);
+    await loadSaved();
+    if (state.currentView === 'settings') renderApp();
+    return true;
+  }
+  async function saveCurrent(kind) {
+    const n = (state.saved || []).filter(s => s.kind === kind).length + 1;
+    const name = await askName(kind === 'theme' ? 'Save this theme' : 'Save these settings as a preset', `My ${kind} ${n}`);
+    if (!name) return;
+    const item = readPayload(makePayload(kind, name));
+    if (!item) return showMessage('Cannot save this theme', 'Its colours are too hard to read.', 'Change the text or background colour first.');
+    await saveItem(item);
+  }
+  function savedItem(id) {
+    const row = (state.saved || []).find(s => s.id === id);
+    const item = row && readPayload(row.payload);
+    if (item) item.name = row.name;
+    return item;
+  }
+  function useSaved(id) {
+    const item = savedItem(id);
+    if (item) applyItem(item);
+    else showMessage('Cannot use that one', 'The saved data is damaged.', 'Delete it and save it again.');
+  }
+  async function renameSaved(id) {
+    const row = (state.saved || []).find(s => s.id === id);
+    if (!row) return;
+    const name = await askName('Rename', row.name);
+    if (!name) return;
+    const { error } = await sb.from('saved_looks').update({ name, payload: { ...row.payload, name } }).eq('id', id);
+    if (error) return showError('Could not rename it', error);
+    await loadSaved();
+    renderApp();
+  }
+  async function deleteSaved(id) {
+    const row = (state.saved || []).find(s => s.id === id);
+    if (!row || !confirm(`Delete "${row.name}"?`)) return;
+    const { error } = await sb.from('saved_looks').delete().eq('id', id);
+    if (error) return showError('Could not delete it', error);
+    await loadSaved();
+    renderApp();
+  }
+
+  /* ---------- codes ---------- */
+  const codeFor = item => `JHGS-${item.kind.toUpperCase()}:` + b64url(JSON.stringify(payloadOf(item)));
+  async function copyCode(item) {
+    if (!item) return;
+    const code = codeFor(item);
+    try { await navigator.clipboard.writeText(code); showToast('Code copied'); }
+    catch { openPop({ title: 'Copy this code', html: `<textarea class="input" rows="5" readonly onclick="this.select()">${esc(code)}</textarea>` }); }
+  }
+  function downloadItem(item) {
+    downloadBlob(`jhgs-${item.kind}.json`, new Blob([JSON.stringify(payloadOf(item), null, 2)], { type: 'application/json' }));
+  }
+  function parseCode(text) {
+    try {
+      const t = String(text).trim();
+      const m = /^JHGS-(THEME|PRESET):\s*/.exec(t);
+      return readPayload(JSON.parse(m ? unb64url(t.slice(m[0].length).replace(/\s+/g, '')) : t));
+    } catch { return null; }
+  }
+  function openCodeText(text) {
+    const item = parseCode(text);
+    if (!item) return showMessage('That code does not work', 'It is not a JHGS theme or preset, or part of it is missing.', 'Copy the whole code, starting with JHGS, and paste it again.');
+    openItem(item, { title: `${item.kind === 'theme' ? 'Theme' : 'Preset'}: ${item.name}` });
+  }
+  async function openCodeFile(input) {
+    const file = input.files && input.files[0];
+    input.value = '';
+    if (file) openCodeText(await file.text());
+  }
+
+  /* ---------- previews ---------- */
+  function previewHtml(item) {
+    if (item.kind === 'preset') {
+      return `<dl class="pref-list">${Object.entries(item.prefs).map(([k, v]) => `<div><dt>${PREF_WORDS[k][0]}</dt><dd>${PREF_WORDS[k][1][v]}</dd></div>`).join('')}</dl>`;
+    }
+    const l = item.look;
+    const c = l.theme === 'custom' ? l.custom : THEMES[l.theme === 'system' ? 'light' : l.theme];
+    const back = l.gradient.on ? `linear-gradient(${l.gradient.angle}deg, ${l.gradient.from}, ${l.gradient.to})` : c.bg;
+    const extras = [l.theme === 'system' ? 'Follows your device' : '', l.font ? `Text: ${l.font}` : '', l.headFont ? `Headings: ${l.headFont}` : '',
+      l.gradient.on ? 'Gradient' : '', l.bg.path ? 'Background picture' : ''].filter(Boolean);
+    return `<div class="look-pv" style="background:${back}">
+        <div style="background:${c.surface};color:${c.text}"><b>Aa</b> Chess Club <i style="background:${l.accent};color:${inkFor(l.accent)}">Join</i></div>
+      </div>${extras.length ? `<p class="muted" style="font-size:12.5px">${esc(extras.join(' · '))}</p>` : ''}`;
+  }
+
+  // used for codes: try it, apply it or save it
+  function openItem(item, { title }) {
+    openPop({
+      title,
+      html: previewHtml(item),
+      buttons: [
+        { label: 'Save', onClick: async () => { closePop(); await saveItem(item); } },
+        { label: 'Apply', onClick: () => { closePop(); applyItem(item); } },
+        { label: 'Try it', primary: true, onClick: () => { closePop(); tryItem(item); } }
+      ]
+    });
+  }
+
+  /* ---------- sending to another person ---------- */
+  let sendingItem = null;
+  async function openSend(item) {
+    if (!item) return;
+    if (state.offline) return showToast('You are offline');
+    sendingItem = item;
+    openPop({
+      title: `Send “${item.name}”`,
+      sub: 'They will see it the next time they open JHGS Clubs.',
+      html: `<input id="sendSearch" class="input" placeholder="Search by name" autocomplete="off" oninput="paintSendList()">
+             <div id="sendList" class="people"><p class="empty">Loading</p></div>`
+    });
+    if (!state.allProfiles) await loadAllProfiles();
+    paintSendList();
+  }
+  function paintSendList() {
+    const box = $('sendList');
+    if (!box) return;
+    const q = $('sendSearch').value.trim().toLowerCase();
+    const list = (state.allProfiles || []).filter(p => p.id !== state.user.id && (!q || String(p.full_name || '').toLowerCase().includes(q)))
+      .sort((a, b) => Number(isStarred(b.id)) - Number(isStarred(a.id)) || String(a.full_name || '').localeCompare(String(b.full_name || '')))
+      .slice(0, 40);
+    box.innerHTML = list.map(p => `<div class="person">
+        <img src="${esc(p.avatar_url || initialsAvatar(p.full_name))}" alt="" loading="lazy" referrerpolicy="no-referrer">
+        <div style="flex:1;min-width:0"><div class="nm">${isStarred(p.id) ? '★ ' : ''}${esc(p.full_name || 'JHGS student')}</div><div class="yr">${p.year_group ? `Year ${p.year_group}` : 'Staff'}</div></div>
+        <button class="btn sm" data-to="${esc(p.id)}" onclick="sendTo(this)">Send</button></div>`).join('') || '<p class="empty">No one found.</p>';
+  }
+  async function sendTo(button) {
+    const item = sendingItem, to = button.dataset.to;
+    if (!item || !to) return;
+    button.disabled = true;
+    const { error } = await sb.from('look_shares').insert({ sender_id: state.user.id, recipient_id: to, kind: item.kind, name: item.name, payload: payloadOf(item) });
+    if (error) { button.disabled = false; return showError('Could not send it', error); }
+    button.textContent = 'Sent';
+    showToast('Sent');
+  }
+
+  /* ---------- things people sent to you ---------- */
+  async function loadInbox() {
+    if (state.offline) return;
+    const { data, error } = await sb.from('look_shares')
+      .select('id, sender_id, sender_name, kind, name, payload, status, created_at, seen_at')
+      .eq('recipient_id', state.user.id).order('created_at', { ascending: false }).limit(20);
+    if (error) console.warn('look_shares read failed', error);
+    state.inbox = data || [];
+  }
+  async function markShare(id, status) {
+    const row = state.inbox.find(s => s.id === id);
+    const seen_at = new Date().toISOString();
+    if (row) { row.seen_at = seen_at; row.status = status; }
+    const { error } = await sb.from('look_shares').update({ status, seen_at }).eq('id', id);
+    if (error) console.warn('could not mark share as read', error);
+  }
+  async function deleteShare(id) {
+    const { error } = await sb.from('look_shares').delete().eq('id', id);
+    if (error) return showError('Could not remove it', error);
+    state.inbox = state.inbox.filter(s => s.id !== id);
+    renderApp();
+  }
+  function inboxItem(row) {
+    const item = row && readPayload(row.payload);
+    if (item) item.name = String(row.name).slice(0, 40);
+    return item;
+  }
+  function showShare(row) {
+    const item = inboxItem(row);
+    if (!item) { markShare(row.id, 'dismissed'); return pumpPopups(); }
+    openPop({
+      title: `${row.sender_name || 'Someone'} shared a ${item.kind} with you`,
+      sub: `“${item.name}”`,
+      html: previewHtml(item),
+      buttons: [
+        { label: 'No thanks', onClick: () => { markShare(row.id, 'dismissed'); closePop(); } },
+        { label: 'Save', onClick: async () => { closePop(); if (await saveItem(item)) markShare(row.id, 'saved'); } },
+        { label: 'Try it', primary: true, onClick: () => { markShare(row.id, 'tried'); closePop(); tryItem(item); } }
+      ],
+      onClose: () => state.skipped.add(row.id)   // closed with X: ask again next time
+    });
+  }
+  function useShare(id, how) {
+    const item = inboxItem(state.inbox.find(s => s.id === id));
+    if (!item) return showMessage('Cannot use that one', 'The shared data is damaged.', 'Ask them to send it again.');
+    if (how === 'save') saveItem(item).then(ok => { if (ok) markShare(id, 'saved'); });
+    else { markShare(id, 'tried'); tryItem(item); }
+  }
+
+  /* ---------- popups waiting their turn ---------- */
+  function pumpPopups() {
+    if (!state.user || state.guest || !state.popupsReady || popOpen()) return;
+    if (['clubModal', 'clashModal', 'returnModal', 'notInModal', 'submissionModal', 'newClubModal', 'compareModal', 'aiModal', 'errModal'].some(id => $(id).classList.contains('open'))) return;
+    if (state.moves.length && !state.movesSkipped) return showMoves();
+    const next = [...state.inbox].reverse().find(s => !s.seen_at && !state.skipped.has(s.id));
+    if (next) showShare(next);
+  }
+
+  /* ---------- clubs that moved ---------- */
+  async function loadMoves() {
+    if (state.offline) return;
+    const [n, l] = await Promise.all([
+      sb.from('club_change_notices').select('*').eq('user_id', state.user.id).is('seen_at', null).order('created_at'),
+      sb.from('calendar_links').select('club_id').eq('user_id', state.user.id)
+    ]);
+    if (n.error) console.warn('club_change_notices read failed', n.error);
+    state.moves = n.data || [];
+    state.calLinks = new Set((l.data || []).map(x => String(x.club_id)));
+    state.movesSkipped = false;
+  }
+  const amGoing = club => state.attendances.some(r => r.club_id === club.id && r.user_id === state.user.id && r.session_date === getSessionDateForDay(club.day_of_week));
+  const overlapsFor = club => state.clubs.filter(o => o.id !== club.id && overlaps(o, club) && amGoing(o));
+  const whenWords = (day, start, end, room) => `${day} ${fmtClock(String(start || '').slice(0, 5))} - ${fmtClock(String(end || '').slice(0, 5))}${room ? `, ${roomLabel(room)}` : ''}`;
+
+  function showMoves(calendarNote = '') {
+    if (!state.moves.length) return;
+    const cards = state.moves.map(n => {
+      const club = state.clubs.find(c => String(c.id) === String(n.club_id));
+      const going = club && amGoing(club);
+      const clash = going ? overlapsFor(club) : [];
+      const inCal = state.calLinks.has(String(n.club_id));
+      return `<div class="move">
+        <strong>${esc(n.club_name)}</strong>
+        <div class="muted"><s>${esc(whenWords(n.old_day, n.old_start, n.old_end, n.old_room))}</s></div>
+        <div>Now ${esc(whenWords(n.new_day, n.new_start, n.new_end, n.new_room))}</div>
+        ${going ? '<div class="ok">You are still signed up.</div>' : ''}
+        ${inCal ? '<div class="muted">It is in your Google Calendar, so update that too.</div>' : ''}
+        ${clash.length ? `<div class="clash">It now overlaps with ${esc(clash.map(c => `${c.name} (${clubTime(c)})`).join(' and '))}.
+          <div class="seg">${[club, ...clash].map(c => `<button class="btn sm" data-id="${esc(c.id)}" onclick="leaveFromMove(this.dataset.id)">Leave ${esc(c.name)}</button>`).join('')}</div></div>` : ''}
+      </div>`;
+    }).join('');
+    const buttons = [
+      { label: 'Got it', onClick: () => { closePop(); finishMoves(); } },
+      { label: 'Update Google Calendar', primary: true, onClick: updateCalendarForMoves }
+    ];
+    openPop({
+      title: state.moves.length === 1 ? 'A club has moved' : 'Some clubs have moved',
+      sub: 'Keeping both clubs is fine too. You can split your time.',
+      html: cards + `<p class="muted" style="font-size:12.5px">${esc(calendarNote) || 'Update Google Calendar only changes events this site added before.'}</p>`,
+      buttons,
+      onClose: () => { state.movesSkipped = true; }
+    });
+    loadGsi().catch(() => {});
+    if (gcalToken && Date.now() < gcalExpires && !calendarNote && !state.movesTried) { state.movesTried = true; updateCalendarForMoves(); }
+  }
+  async function finishMoves() {
+    const ids = state.moves.map(n => n.id);
+    state.moves = [];
+    if (!ids.length) return;
+    const { error } = await sb.from('club_change_notices').update({ seen_at: new Date().toISOString() }).in('id', ids);
+    if (error) console.warn('could not mark club moves as read', error);
+  }
+  async function leaveFromMove(clubId) {
+    const club = state.clubs.find(c => c.id === clubId);
+    if (!club) return;
+    const date = getSessionDateForDay(club.day_of_week);
+    const row = state.attendances.find(r => r.club_id === club.id && r.user_id === state.user.id && r.session_date === date);
+    if (!row) return;
+    const { error } = await sb.from('club_rsvps').delete().eq('id', row.id);
+    if (error) return showError(`Could not leave ${club.name}`, error);
+    await loadAttendances();
+    renderApp();
+    showToast(`Left ${club.name}`);
+    showMoves();
+  }
+  async function updateCalendarForMoves() {
+    const ids = state.moves.map(n => String(n.club_id));
+    const clubs = state.clubs.filter(c => ids.includes(String(c.id)));
+    const button = $('popButtons').lastElementChild;
+    button.disabled = true;
+    let failure = null, changed = 0;
+    try {
+      await getGcalToken();    // has to start from this click or the Google window is blocked
+      button.textContent = 'Updating';
+      for (const club of clubs) {
+        const events = await findGcalEvents(club);
+        if (!events.some(gcalIsLive)) continue;
+        await putGcalEvent(club);
+        await rememberCalendar(club.id, true);
+        changed++;
+      }
+    } catch (e) { failure = e; }
+    if (failure) {
+      button.disabled = false;
+      button.textContent = 'Update Google Calendar';
+      return calendarError(failure);
+    }
+    closePop();
+    await finishMoves();
+    showToast(changed ? `Calendar updated for ${changed} ${changed === 1 ? 'club' : 'clubs'}` : 'Nothing in your calendar needed changing');
+  }
+  async function rememberCalendar(clubId, there) {
+    if (!state.user) return;
+    const id = String(clubId);
+    if (there) state.calLinks.add(id); else state.calLinks.delete(id);
+    const { error } = there
+      ? await sb.from('calendar_links').upsert({ user_id: state.user.id, club_id: id, updated_at: new Date().toISOString() }, { onConflict: 'user_id,club_id' })
+      : await sb.from('calendar_links').delete().eq('user_id', state.user.id).eq('club_id', id);
+    if (error) console.warn('calendar_links save failed', error);
+  }
+  function calendarError(e) {
+    console.warn('calendar', e);
+    const m = String(e?.message || e);
+    if (/not allowed|wrong google account|closed or blocked|has not loaded|which google account|no set time/i.test(m))
+      return showMessage('Calendar not changed', m, /blocked/i.test(m) ? 'Allow pop-ups for this site, then press the button again.' : 'Press the button again when you are ready.');
+    if (/error 403/.test(m)) return showMessage('Calendar not changed', 'Google refused the request.', 'Press the button again and allow calendar access. School accounts can have this turned off.');
+    if (/error 429/.test(m)) return showMessage('Calendar not changed', 'Google says there were too many requests.', 'Wait a minute, then try again.');
+    showError('Your calendar was not changed', e);
+  }
+
+  /* ---------- theme helper ----------
+     Works on the device with no key. If AI_FUNCTION is set, an online AI answers instead
+     and this stays as the fallback. Instructions for that AI live on the server only. */
+  const COLOUR_WORDS = {
+    red: '#d64545', crimson: '#b91c3c', maroon: '#7f1d1d', coral: '#ff7a66', salmon: '#f88379', orange: '#ea7a1a', amber: '#f0a500', gold: '#c59b27',
+    yellow: '#e8c71f', lime: '#84cc16', green: '#2f9e5b', emerald: '#10a674', olive: '#7a7f2a', sage: '#8aa888', mint: '#5fd3a6', teal: '#168f8f',
+    turquoise: '#25c4c0', cyan: '#22bcd9', aqua: '#2cc7d0', sky: '#4aa8e8', blue: '#2f6fd0', navy: '#1f3a6e', indigo: '#4f46c8', violet: '#7c4dcc',
+    purple: '#8b47c2', lavender: '#a78bda', lilac: '#b79ad8', magenta: '#d13aa8', pink: '#e4609b', rose: '#d1486f', brown: '#8a5a35',
+    chocolate: '#6b4226', beige: '#cbb58f', cream: '#e8d9b5', grey: '#7b828c', gray: '#7b828c', silver: '#a9b0ba', slate: '#5b6676'
+  };
+  const MOODS = [
+    { words: ['ocean', 'sea', 'beach', 'underwater', 'wave', 'water'], name: 'Deep Ocean', bg: '#071a2b', surface: '#0f2b44', text: '#e8f5ff', accent: '#35c2d6', to: '#0d4560', font: 'Nunito' },
+    { words: ['sunset', 'sunrise', 'dusk', 'golden hour'], name: 'Sunset', bg: '#2a1430', surface: '#3b1f3f', text: '#fff1e8', accent: '#ff9a52', to: '#6a2b3c', font: 'Poppins' },
+    { words: ['forest', 'nature', 'jungle', 'woodland', 'tree', 'plant'], name: 'Forest', bg: '#0f1f17', surface: '#193026', text: '#ebf5ee', accent: '#7cc47f', to: '#1f3d2a', font: 'Lora', headFont: 'Fraunces' },
+    { words: ['space', 'galaxy', 'star', 'cosmos', 'planet', 'astronaut', 'nebula'], name: 'Nebula', bg: '#07061a', surface: '#141231', text: '#eeeaff', accent: '#a78bfa', to: '#2a1650', font: 'Space Grotesk', headFont: 'Orbitron' },
+    { words: ['neon', 'cyberpunk', 'synthwave', 'vaporwave', 'gaming', 'gamer', 'arcade'], name: 'Neon Arcade', bg: '#0d0221', surface: '#1b0a3a', text: '#f4eaff', accent: '#ff3ea5', to: '#06283d', font: 'Space Grotesk', headFont: 'Orbitron' },
+    { words: ['hacker', 'terminal', 'matrix', 'coding', 'code', 'computer'], name: 'Terminal', bg: '#050b06', surface: '#0c160e', text: '#c9f7d0', accent: '#2fdd5c', to: '#0a1f10', font: 'JetBrains Mono', headFont: 'JetBrains Mono' },
+    { words: ['pastel', 'soft', 'cute', 'candy', 'bubblegum', 'kawaii'], name: 'Pastel', bg: '#fdf1f6', surface: '#ffffff', text: '#3f2a45', accent: '#f48fb1', to: '#e8eefd', font: 'Quicksand', headFont: 'Fredoka' },
+    { words: ['autumn', 'fall', 'pumpkin', 'cosy', 'cozy'], name: 'Autumn', bg: '#fbf1e3', surface: '#fffaf2', text: '#3b2314', accent: '#c2601f', to: '#f1d9b8', font: 'Karla', headFont: 'DM Serif Display' },
+    { words: ['winter', 'snow', 'ice', 'frost', 'arctic'], name: 'Frost', bg: '#eef5fb', surface: '#ffffff', text: '#132a40', accent: '#3b8fd4', to: '#d9e9f7', font: 'Outfit' },
+    { words: ['christmas', 'festive', 'xmas'], name: 'Festive', bg: '#0f2a1e', surface: '#17392a', text: '#fdf6ec', accent: '#e5484d', to: '#3a1418', font: 'Nunito', headFont: 'Fraunces' },
+    { words: ['halloween', 'spooky'], name: 'Spooky Night', bg: '#130c1c', surface: '#22152f', text: '#f7ecdd', accent: '#ff7a1a', to: '#2b1608', font: 'Nunito', headFont: 'Creepster' },
+    { words: ['spring', 'blossom', 'sakura', 'cherry blossom', 'flower'], name: 'Blossom', bg: '#fff5f7', surface: '#ffffff', text: '#3a2a33', accent: '#d9688f', to: '#eaf6e6', font: 'DM Sans', headFont: 'Playfair Display' },
+    { words: ['summer', 'tropical', 'sunny'], name: 'Summer', bg: '#fff8e1', surface: '#ffffff', text: '#1f3340', accent: '#f08a24', to: '#d5f1f4', font: 'Poppins' },
+    { words: ['coffee', 'cafe', 'latte', 'mocha'], name: 'Coffee House', bg: '#241a14', surface: '#33261d', text: '#f3e8da', accent: '#c99a6b', to: '#3d2a1c', font: 'Karla', headFont: 'Playfair Display' },
+    { words: ['library', 'academic', 'vintage', 'classic', 'old money', 'harry potter', 'study'], name: 'Old Library', bg: '#f3ead7', surface: '#fbf6ea', text: '#2e2416', accent: '#7b2d26', to: '#e6d8b8', font: 'EB Garamond', headFont: 'EB Garamond' },
+    { words: ['retro', '80s', '90s', 'pixel'], name: 'Retro', bg: '#fdf0d5', surface: '#fff8ea', text: '#1d2b53', accent: '#e4572e', to: '#f6d8ae', font: 'Space Mono', headFont: 'Press Start 2P' },
+    { words: ['desert', 'sand', 'sahara'], name: 'Desert', bg: '#f6ead4', surface: '#fdf7ea', text: '#43301c', accent: '#b9652b', to: '#ecd2a6', font: 'Work Sans', headFont: 'Bitter' },
+    { words: ['lava', 'fire', 'volcano', 'flame'], name: 'Lava', bg: '#170907', surface: '#2a100c', text: '#ffece4', accent: '#ff5a1f', to: '#3f0d05', font: 'Rubik', headFont: 'Anton' },
+    { words: ['midnight', 'night'], name: 'Midnight', bg: '#0a0f1f', surface: '#141b31', text: '#e7ecff', accent: '#7f9cff', to: '#161a3d', font: 'Inter' },
+    { words: ['minimal', 'clean', 'simple', 'plain', 'monochrome'], name: 'Minimal', bg: '#fafafa', surface: '#ffffff', text: '#161616', accent: '#3a3a3a', to: '#efefef', font: 'Inter', headFont: 'Inter' }
+  ];
+  const FONT_WORDS = [
+    [/\b(comic|fun font|playful)\b/, 'Comic Neue', 'Comic Neue'], [/\b(handwritten|handwriting)\b/, 'Patrick Hand', 'Caveat'],
+    [/\b(mono|monospace|typewriter)\b/, 'JetBrains Mono', 'JetBrains Mono'], [/\bpixel font\b/, 'VT323', 'Press Start 2P'],
+    [/\b(serif font|serif|bookish)\b/, 'Merriweather', 'Playfair Display'], [/\b(rounded|bubbly)\b/, 'Nunito', 'Fredoka'],
+    [/\b(futuristic|sci-?fi)\b/, 'Space Grotesk', 'Orbitron'], [/\b(elegant|fancy)\b/, 'Lora', 'Playfair Display'],
+    [/\b(modern font|bold font)\b/, 'Poppins', 'Poppins'], [/\b(easy to read|readable|dyslexi\w*|accessible)\b/, 'Atkinson Hyperlegible', 'Atkinson Hyperlegible']
+  ];
+
+  function hexToHsl(hex) {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+    if (!d) return [0, 0, l];
+    const s = d / (1 - Math.abs(2 * l - 1));
+    const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h * 60, s, l];
+  }
+  function hslToHex(h, s, l) {
+    const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+    const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    return '#' + [r, g, b].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+  }
+  const clamp01 = v => Math.min(1, Math.max(0, v));
+  const shift = (hex, dl) => { const [h, s, l] = hexToHsl(hex); return hslToHex(h, s, clamp01(l + dl)); };
+
+  // a whole palette from one colour
+  function paletteFrom(colour, dark) {
+    const [h, s] = hexToHsl(colour);
+    const sat = s < 0.12 ? s : 1;
+    return dark
+      ? { bg: hslToHex(h, 0.34 * sat, 0.09), surface: hslToHex(h, 0.3 * sat, 0.15), text: hslToHex(h, 0.3 * sat, 0.94), to: hslToHex((h + 25) % 360, 0.4 * sat, 0.16) }
+      : { bg: hslToHex(h, 0.45 * sat, 0.95), surface: '#ffffff', text: hslToHex(h, 0.35 * sat, 0.15), to: hslToHex((h + 25) % 360, 0.5 * sat, 0.89) };
+  }
+
+  // whatever produced the theme, make sure it can be read
+  function makeReadable(t) {
+    const dark = lum(t.bg) < 0.3;
+    const strong = dark ? '#ffffff' : '#0d0d0d';
+    if (contrastRatio(t.text, t.bg) < 4.5) t.text = strong;
+    for (let i = 0; i < 20 && contrastRatio(t.text, t.surface) < 4.5; i++) t.surface = mixHex(t.surface, t.bg, 0.25);
+    if (contrastRatio(t.text, t.surface) < 4.5) t.surface = t.bg;
+    if (t.gradient) {
+      for (const k of ['from', 'to']) {
+        for (let i = 0; i < 20 && contrastRatio(t.text, t.gradient[k]) < 4.5; i++) t.gradient[k] = mixHex(t.gradient[k], t.bg, 0.25);
+        if (contrastRatio(t.text, t.gradient[k]) < 4.5) t.gradient[k] = t.bg;
+      }
+    }
+    for (let i = 0; i < 20 && contrastRatio(t.accent, t.surface) < 1.8; i++) t.accent = shift(t.accent, dark ? 0.05 : -0.05);
+    return t;
+  }
+
+  function currentAsDraft() {
+    const theme = document.documentElement.dataset.themeName;
+    const c = theme === 'custom' ? settings.custom : (THEMES[theme] || THEMES.light);
+    return {
+      name: 'My theme', bg: c.bg.toLowerCase(), surface: c.surface.toLowerCase(), text: c.text.toLowerCase(), accent: settings.accent.toLowerCase(),
+      font: settings.font, headFont: settings.headFont, gradient: settings.gradient.on ? { from: settings.gradient.from, to: settings.gradient.to, angle: settings.gradient.angle } : null
+    };
+  }
+
+  // returns { reply, theme } where theme is null if nothing was understood
+  function localTheme(prompt, previous) {
+    let q = ` ${prompt.toLowerCase().replace(/[’']/g, '')} `;
+    const no = what => new RegExp(`\\b(no|not|without|remove|less)\\s+(so\\s+|too\\s+|the\\s+|a\\s+|any\\s+)?(${what})`).test(q);
+    const noGradient = no('gradient|fade'), notDark = no('dark|black'), notLight = no('light|bright|white');
+    q = q.replace(/\b(no|not|without|remove|less)\s+(so\s+|too\s+|the\s+|a\s+|any\s+)?(gradient|fade|dark|black|light|bright|white)\w*/g, ' ');
+
+    let t = previous ? clone(previous) : currentAsDraft();
+    const changes = [];
+    const has = re => re.test(q);
+    const word = w => new RegExp(`\\b${w}(s|y)?\\b`).test(q);
+
+    const mood = MOODS.map(m => ({ m, at: Math.min(...m.words.map(w => { const r = new RegExp(`\\b${w}(s|y)?\\b`).exec(q); return r ? r.index : Infinity; })) }))
+      .filter(x => x.at < Infinity).sort((a, b) => a.at - b.at)[0]?.m;
+    if (mood) {
+      t = { name: mood.name, bg: mood.bg, surface: mood.surface, text: mood.text, accent: mood.accent, font: mood.font || '', headFont: mood.headFont || '', gradient: { from: mood.bg, to: mood.to, angle: 160 } };
+      changes.push(`a ${mood.name.toLowerCase()} look`);
+    }
+
+    // colours, by name or #hex, with an optional part such as "pink accent" or "text in white"
+    const all = { ...COLOUR_WORDS, black: '#000000', white: '#ffffff' };
+    const names = Object.keys(all).join('|');
+    const found = [];
+    const re = new RegExp(`(?:\\b(accent|buttons?|highlights?|backgrounds?|bg|cards?|text|writing)\\s+(?:to\\s+|in\\s+|colou?r\\s+|be\\s+|is\\s+)*)?(#[0-9a-f]{6}\\b|\\b(?:${names})\\b)(?:ish\\b)?(?:\\s+(accent|buttons?|highlights?|backgrounds?|bg|cards?|text|writing))?`, 'g');
+    let m;
+    while ((m = re.exec(q))) found.push({ part: m[3] || m[1] || '', word: m[2], hex: m[2][0] === '#' ? m[2] : all[m[2]] });
+
+    const wantsDark = has(/\b(dark|dark mode|night mode)\b/) || notLight;
+    const wantsLight = has(/\b(light|light mode|bright)\b/) || notDark;
+    const whole = found.filter(f => !f.part && f.word !== 'black' && f.word !== 'white');
+    const blackish = found.find(f => !f.part && f.word === 'black');
+    const whitish = found.find(f => !f.part && f.word === 'white');
+    const isDark = wantsDark || blackish ? true : wantsLight || whitish ? false : lum(t.bg) < 0.3;
+
+    if (whole.length) {
+      const [first, second] = whole;
+      Object.assign(t, paletteFrom(first.hex, isDark));
+      t.accent = second ? second.hex : first.hex;
+      t.gradient = t.gradient ? { from: t.bg, to: t.to, angle: 160 } : null;
+      delete t.to;
+      t.name = `${first.word[0] === '#' ? 'Custom' : first.word[0].toUpperCase() + first.word.slice(1)}${second && second.word[0] !== '#' ? ` and ${second.word}` : ''} ${isDark ? 'Night' : 'Day'}`;
+      changes.push(`${first.word}${second ? ` with ${second.word}` : ''}`);
+    } else if (!mood && (wantsDark || wantsLight || blackish || whitish)) {
+      Object.assign(t, paletteFrom(t.accent, isDark));
+      delete t.to;
+      if (t.gradient) t.gradient = { from: t.bg, to: paletteFrom(t.accent, isDark).to, angle: t.gradient.angle };
+      t.name = isDark ? 'Dark mode' : 'Light mode';
+      changes.push(isDark ? 'a dark version' : 'a light version');
+    } else if (mood && (wantsDark || wantsLight) && (lum(t.bg) < 0.3) !== isDark) {
+      const p = paletteFrom(t.accent, isDark);
+      t.gradient = { from: p.bg, to: p.to, angle: 160 };
+      Object.assign(t, { bg: p.bg, surface: p.surface, text: p.text });
+      changes.push(isDark ? 'made dark' : 'made light');
+    }
+    if (blackish && !whole.length) { t.bg = '#000000'; t.surface = '#0e0e10'; t.text = '#f1f1f3'; if (t.gradient) t.gradient = { from: '#000000', to: '#16161a', angle: 160 }; }
+
+    found.filter(f => f.part).forEach(f => {
+      if (/accent|button|highlight/.test(f.part)) t.accent = f.hex;
+      else if (/text|writing/.test(f.part)) t.text = f.hex;
+      else if (/card/.test(f.part)) t.surface = f.hex;
+      else {
+        t.bg = f.hex;
+        t.surface = mixHex(f.hex, lum(f.hex) < 0.3 ? '#ffffff' : '#ffffff', lum(f.hex) < 0.3 ? 0.08 : 0.6);
+        t.text = lum(f.hex) < 0.3 ? '#f2f2f4' : '#14161a';
+        if (t.gradient) t.gradient = { from: f.hex, to: shift(f.hex, lum(f.hex) < 0.3 ? 0.08 : -0.06), angle: t.gradient.angle };
+      }
+      changes.push(`${f.word} ${f.part}`);
+    });
+
+    const nudge = has(/\bdarker\b/) ? -0.05 : has(/\b(lighter|brighter)\b/) ? 0.05 : 0;
+    if (nudge) {
+      t.bg = shift(t.bg, nudge); t.surface = shift(t.surface, nudge);
+      if (t.gradient) t.gradient = { ...t.gradient, from: shift(t.gradient.from, nudge), to: shift(t.gradient.to, nudge) };
+      changes.push(nudge < 0 ? 'a bit darker' : 'a bit lighter');
+    }
+    const tint = has(/\bwarmer\b/) ? '#e0782a' : has(/\bcooler\b/) ? '#2f7fe0' : '';
+    if (tint) {
+      t.bg = mixHex(t.bg, tint, 0.08); t.surface = mixHex(t.surface, tint, 0.06); t.accent = mixHex(t.accent, tint, 0.35);
+      if (t.gradient) t.gradient = { ...t.gradient, from: mixHex(t.gradient.from, tint, 0.08), to: mixHex(t.gradient.to, tint, 0.14) };
+      changes.push(tint === '#e0782a' ? 'warmer' : 'cooler');
+    }
+    if (has(/\b(more contrast|high contrast|easier to see|cant see|hard to read)\b/)) {
+      const dk = lum(t.bg) < 0.3;
+      t.text = dk ? '#ffffff' : '#000000'; t.bg = shift(t.bg, dk ? -0.05 : 0.05); t.gradient = null;
+      changes.push('more contrast');
+    }
+
+    if (noGradient) { t.gradient = null; changes.push('no gradient'); }
+    else if (has(/\b(gradient|fade|fading|ombre|blend)\b/)) {
+      const two = found.filter(f => !f.part).slice(0, 2);
+      const dk = lum(t.bg) < 0.3;
+      t.gradient = two.length === 2
+        ? { from: mixHex(two[0].hex, t.bg, 0.6), to: mixHex(two[1].hex, t.bg, 0.6), angle: 135 }
+        : { from: t.bg, to: mixHex(t.bg, t.accent, dk ? 0.3 : 0.2), angle: 135 };
+      changes.push('a gradient');
+    }
+
+    if (has(/\b(default|normal|original) font/)) { t.font = ''; t.headFont = ''; changes.push('the normal fonts'); }
+    const named = /(?:font|typeface)\s*(?:called|named|:)?\s*["“]([a-z0-9 ]{2,40})["”]/i.exec(prompt) || /\buse\s+["“]([a-z0-9 ]{2,40})["”]/i.exec(prompt);
+    const knownFont = FALLBACK_FONTS.find(f => q.includes(` ${f.toLowerCase()} `) || q.includes(` ${f.toLowerCase()} font`));
+    const fontWord = FONT_WORDS.find(([r]) => r.test(q));
+    if (named) { t.font = t.headFont = named[1].replace(/\b[a-z]/g, c => c.toUpperCase()); changes.push(`the ${t.font} font`); }
+    else if (knownFont) { t.font = t.headFont = knownFont; changes.push(`the ${knownFont} font`); }
+    else if (fontWord) { t.font = fontWord[1]; t.headFont = fontWord[2]; changes.push(`the ${fontWord[1]} font`); }
+
+    if (!changes.length) {
+      return { reply: 'I did not catch a colour, mood or font there. Try something like “ocean”, “dark purple with a gold accent”, “pastel with a gradient” or “make it darker”.', theme: null };
+    }
+    delete t.to;
+    if (!t.name) t.name = 'My theme';
+    // a chosen text colour wins over the current background, unless a background was asked for too
+    const asked = found.find(f => /text|writing/.test(f.part));
+    if (asked && !whole.length && contrastRatio(t.text, t.bg) < 4.5 && !found.some(f => /background|bg|card/.test(f.part))) {
+      const p = paletteFrom(t.text, lum(t.text) > 0.18);
+      Object.assign(t, { bg: p.bg, surface: p.surface });
+      if (t.gradient) t.gradient = { from: p.bg, to: p.to, angle: t.gradient.angle };
+    }
+    makeReadable(t);
+    const note = asked && t.text !== asked.hex ? ` ${asked.word} text would be too hard to read there, so I changed it.` : '';
+    return { reply: `${previous ? 'Updated' : 'Here is'} “${t.name}”: ${changes.join(', ')}.${note} Ask me to change anything.`, theme: t };
+  }
+
+  // turns a draft (from the device or the server) into a checked theme item
+  function draftToItem(d) {
+    if (!d || ![d.bg, d.surface, d.text, d.accent].every(v => HEX.test(v))) return null;
+    const g = d.gradient && HEX.test(d.gradient.from) && HEX.test(d.gradient.to) ? d.gradient : null;
+    const draft = makeReadable({ ...d, gradient: g ? { ...g } : null });
+    return readPayload({
+      v: 2, type: 'theme', name: String(draft.name || 'My theme').slice(0, 30), theme: 'custom', accent: draft.accent,
+      custom: { bg: draft.bg, surface: draft.surface, text: draft.text }, font: String(draft.font || ''), headFont: String(draft.headFont || ''),
+      gradient: draft.gradient ? { on: true, from: draft.gradient.from, to: draft.gradient.to, angle: draft.gradient.angle } : { on: false },
+      bg: { path: '' }
+    });
+  }
+
+  let chat = [], aiBusy = false, chatNumber = 0;
+  const AI_ERRORS = {
+    rate_limit: ['Slow down', 'You have sent 30 messages in the last hour.', 'Try again later.'],
+    busy: ['The AI is busy', 'The AI service is getting too many requests.', 'Wait a minute and try again.'],
+    bad_key: ['The AI is not set up properly', 'The server’s key for the AI service was refused.', 'Tell the site admin.'],
+    bad_answer: ['That reply did not make sense', 'The AI answered in a way that could not be turned into a theme.', 'Try wording it differently.'],
+    provider: ['The AI is not available', 'The AI service did not answer.', 'Try again in a minute.'],
+    not_allowed: ['Not allowed', 'The server would not accept your sign in.', 'Sign out and back in, then try again.']
+  };
+
+  async function askHelper(prompt) {
+    const previous = [...chat].reverse().find(m => m.draft)?.draft || null;
+    if (AI_FUNCTION && !state.offline) {
+      const messages = chat.filter(m => m.role === 'user' || m.draft).map(m =>
+        ({ role: m.role, content: m.role === 'user' ? m.text : JSON.stringify({ reply: m.text, theme: m.draft }) }));
+      const { data, error } = await sb.functions.invoke(AI_FUNCTION, { body: { messages } });
+      if (!error && data && !data.error) return { reply: data.reply, theme: data.theme };
+      const code = data?.error;
+      if (error) console.warn('AI function failed', error);
+      if (AI_ERRORS[code]) showMessage(...AI_ERRORS[code]);
+      else if (error) showError('The online AI could not be reached, so the built-in helper answered', error);
+      if (code === 'rate_limit') return null;
+    }
+    return localTheme(prompt, previous);
+  }
+
+  function openHelper() {
+    $('aiModal').classList.add('open');
+    $('aiNote').textContent = AI_FUNCTION
+      ? 'Answers come from an online AI. Do not type personal details.'
+      : 'Runs on your device. Nothing you type is sent anywhere.';
+    paintChat();
+    $('aiInput').focus();
+  }
+  function closeHelper() { $('aiModal').classList.remove('open'); setTimeout(pumpPopups, 250); }
+  function newThread() { chat = []; chatNumber++; aiBusy = false; paintChat(); $('aiInput').value = ''; $('aiInput').focus(); }
+
+  function paintChat() {
+    const box = $('aiThread');
+    const ideas = ['Deep ocean', 'Dark purple with a gold accent', 'Pastel with a gradient', 'Retro arcade', 'Cosy autumn', 'Easy to read'];
+    box.innerHTML = chat.length ? chat.map((m, i) => {
+      if (m.role === 'user') return `<div class="msg me">${esc(m.text)}</div>`;
+      const item = m.draft && draftToItem(m.draft);
+      return `<div class="msg bot">${esc(m.text)}${item ? `${previewHtml(item)}
+        <div class="seg"><button class="btn sm primary" onclick="helperAction(${i}, 'try')">Try it</button>
+        <button class="btn sm" onclick="helperAction(${i}, 'save')">Save</button>
+        <button class="btn sm" onclick="helperAction(${i}, 'send')">Send to someone</button></div>` : ''}</div>`;
+    }).join('') : `<p class="muted">Describe the look you want. For example:</p>
+      <div class="seg">${ideas.map(t => `<button class="opt" onclick="sendIdea(this.textContent)">${t}</button>`).join('')}</div>`;
+    if (aiBusy) box.insertAdjacentHTML('beforeend', '<div class="msg bot muted">Thinking</div>');
+    box.scrollTop = box.scrollHeight;
+  }
+  function sendIdea(text) { $('aiInput').value = text; $('aiForm').requestSubmit(); }
+
+  async function submitHelper(e) {
+    e.preventDefault();
+    const text = $('aiInput').value.trim().slice(0, 300);
+    if (!text || aiBusy) return;
+    const thread = chatNumber;
+    $('aiInput').value = '';
+    chat.push({ role: 'user', text });
+    aiBusy = true;
+    paintChat();
+    let out = null;
+    try { out = await askHelper(text); }
+    catch (err) { showError('The theme helper could not answer', err); }
+    if (thread !== chatNumber) return;          // a new thread was started while waiting
+    aiBusy = false;
+    if (out) {
+      const item = out.theme && draftToItem(out.theme);
+      chat.push({ role: 'assistant', text: String(out.reply || (item ? 'Here you go.' : 'I could not make a theme from that.')), draft: item ? out.theme : null });
+    }
+    paintChat();
+  }
+
+  async function helperAction(index, what) {
+    const item = chat[index]?.draft && draftToItem(chat[index].draft);
+    if (!item) return;
+    loadFont(item.look.font);
+    loadFont(item.look.headFont);
+    if (what === 'try') { closeHelper(); tryItem(item); }
+    else if (what === 'save') await saveItem(item);      // saved under the name shown
+    else { closeHelper(); openSend(item); }
+  }
+
+  /* ---------- guest view: times and rooms only ---------- */
+  function guestCard(club, opts = {}) {
+    return `
+      <article class="card" onclick="openGuestClub(this.dataset.id)" data-id="${esc(club.id)}" tabindex="0" onkeydown="if(event.key==='Enter') openGuestClub(this.dataset.id)">
+        <div class="club-top">
+          <h4>${esc(club.name)}</h4>
+          <span class="club-badges"><span class="room">${esc(club.room)}</span></span>
+        </div>
+        <div class="club-meta">
+          ${opts.showDay ? `<span>${esc(String(club.day_of_week).slice(0, 3))}</span>` : ''}
+          <span>${esc(clubTime(club))}</span>
+          <span>${esc(getYearLabel(club))}</span>
+        </div>
+        ${settings.showDescriptions && club.description ? `<p class="club-desc">${esc(club.description)}</p>` : ''}
+      </article>`;
+  }
+
+  function openGuestClub(id) {
+    const club = state.clubs.find(c => String(c.id) === String(id));
+    if (!club) return;
+    openPop({
+      title: club.name,
+      sub: [club.category, club.start_date_info ? `Starts ${club.start_date_info}` : ''].filter(Boolean).join(' · '),
+      html: `<div class="chips"><span class="chip strong">${esc(club.day_of_week)}</span><span class="chip">${esc(clubTime(club))}</span>
+          <span class="chip">${esc(roomLabel(club.room))}</span><span class="chip">${esc(yearRange(club))}</span></div>
+        <p style="white-space:pre-line">${esc(club.description || 'No description yet.')}</p>`,
+      buttons: [{ label: 'Close', onClick: () => closePop() }, { label: 'Sign in to join', primary: true, onClick: signInWithGoogle }]
+    });
+  }
+
+  async function enterGuest() {
+    if (!sb) return showToast('Still loading. Try again in a second');
+    state.guest = true;
+    state.currentView = 'timetable';
+    state.clubs = [];
+    state.guestLoading = true;
+    state.guestError = false;
+    history.replaceState(null, '', `${location.pathname}#guest`);
+    document.body.classList.add('guest');
+    $('authGate').classList.add('hidden');
+    $('appShell').classList.remove('hidden');
+    renderApp();
+    window.scrollTo(0, 0);
+
+    const { data, error } = await sb.rpc('guest_clubs');
+    if (!state.guest) return;
+    state.guestLoading = false;
+    if (error) { state.guestError = true; showError('Could not load the clubs', error); }
+    else state.clubs = data || [];
+    renderApp();
+    updateGuestBanner();
+  }
+
+  function leaveGuest() {
+    state.guest = false;
+    state.clubs = [];
+    history.replaceState(null, '', location.pathname);
+    document.body.classList.remove('guest');
+    $('guestBanner').classList.remove('show');
+    $('appShell').classList.add('hidden');
+    $('authGate').classList.remove('hidden');
+    $('searchInput').value = '';
+    $('categoryFilter').value = 'ALL';
+    toggleSidebar(false);
+    window.scrollTo(0, 0);
+  }
+
+  // the "Sign in to ..." banner shows once someone starts scrolling down
+  function updateGuestBanner() {
+    const banner = $('guestBanner');
+    if (!state.guest || state.bannerClosed || state.guestLoading) { banner.classList.remove('show'); return; }
+    const scrollable = document.documentElement.scrollHeight > window.innerHeight + 160;
+    banner.classList.toggle('show', scrollable ? window.scrollY > 60 : true);
+  }
+  function closeGuestBanner() { state.bannerClosed = true; $('guestBanner').classList.remove('show'); }
+  window.addEventListener('scroll', () => { if (state.guest) updateGuestBanner(); }, { passive: true });
+
+  function renderGuest(main) {
+    $('strip').classList.toggle('hidden', !getActiveBreak());
+    const brk = getActiveBreak();
+    $('breakBanner').innerHTML = brk ? `<div class="banner"><span><strong>${esc(brk.name)}.</strong> Clubs are back <strong>${esc(brk.resumes)}</strong>.</span></div>` : '';
+    $('noticesContainer').innerHTML = '';
+    if (state.guestLoading) { main.innerHTML = '<div class="page-head"><div><h1>Weekly timetable</h1><p>Loading</p></div></div>'; return; }
+    if (state.guestError) {
+      main.innerHTML = '<div class="page-head"><div><h1>Weekly timetable</h1></div></div><div class="empty box">The clubs could not be loaded. <button class="link" onclick="enterGuest()">Try again</button></div>';
+      return;
+    }
+    renderTimetable(main, getFilteredClubs());
+  }
+
   /* ---------- start ---------- */
   document.querySelectorAll('img[data-logo="bird"]').forEach(img => {
     img.onerror = () => { img.style.display = 'none'; if (img.nextElementSibling) img.nextElementSibling.style.display = 'block'; };
@@ -3531,17 +4979,37 @@
       if (settings.theme === 'system') applyAppearance();
     });
   }
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.nav === state.currentView));
+  document.querySelectorAll('.nav-btn[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === state.currentView));
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const open = id => document.getElementById(id).classList.contains('open');
+    if (open('errModal')) closeError();
+    else if (open('popModal')) closePop(true);
+    else if (open('aiModal')) closeHelper();
+  });
 
   ensureServiceWorker();
-  (async () => {
+  async function boot() {
+    if (!window.supabase) {
+      document.documentElement.classList.remove('has-session');
+      if (loadSnapshot()) return startOffline();
+      return showMessage('Could not load', 'Part of the site did not download.', 'Check your connection and reload the page.');
+    }
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    sb.auth.onAuthStateChange((_event, session) => {
+      if (session && !state.user) handleSession(session);
+    });
     let session = null;
     try { ({ data: { session } } = await sb.auth.getSession()); } catch {}
+    if (!session && location.hash === '#guest') {
+      document.documentElement.classList.remove('has-session');
+      return enterGuest();
+    }
     handleSession(session);
-  })();
-  sb.auth.onAuthStateChange((_event, session) => {
-    if (session && !state.user) handleSession(session);
-  });
+  }
+  // the Supabase script is "deferred", so it has run by the time this fires
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 </script>
 </body>
 </html>
