@@ -393,6 +393,7 @@
 </style>
 <script>
   const SUPABASE_URL = 'https://xdxltoxzlnmwvweaeett.supabase.co';
+  const FILE = /^[0-9a-f-]{36}\/([A-Za-z0-9-]{1,40})_([0-9a-f]{8})\.(woff2|woff|ttf|otf)$/;
   const HEX = /^#[0-9a-f]{6}$/i, FONT = /^[A-Za-z0-9][A-Za-z0-9 ]{0,49}$/, PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/i;
   function lum(hex) {
     const v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
@@ -420,6 +421,12 @@
     root.style.setProperty('--accent', accent);
     root.style.setProperty('--accent-ink', lum(accent) > 0.3 ? '#161B22' : '#FFFFFF');
     [['--font-ui', s.font, 'system-ui, sans-serif'], ['--font-head', s.headFont, 'Georgia, serif']].forEach(([prop, name, fallback]) => {
+      const file = FILE.exec(name || '');
+      if (file) {
+        const family = file[1].replace(/-/g, ' ') + ' ' + file[2];
+        document.fonts.add(new FontFace(family, `url("${SUPABASE_URL}/storage/v1/object/public/theme-fonts/${name}")`));
+        return root.style.setProperty(prop, `'${family}', ${fallback}`);
+      }
       if (!name || !FONT.test(name)) return root.style.removeProperty(prop);
       const link = document.createElement('link');
       link.rel = 'stylesheet';
@@ -496,7 +503,7 @@
       </div>
     </header>
     <main>
-      <div class="page-head"><div><h1>Privacy Policy</h1><p>Last updated 30 December 2026</p></div></div>
+      <div class="page-head"><div><h1>Privacy Policy</h1><p>Last updated 31 December 2026</p></div></div>
       <div class="policy">
 <section class="policy-sec" id="about"><h2>Who we are</h2>
 <p>JHGS Clubs (<a href="https://dacoolkid325.cloud-ip.cc/">dacoolkid325.cloud-ip.cc</a>) is a website for looking at school clubs and signing up to them. A student built it and runs it. It is not run by John Hampden Grammar School and the school has not endorsed it.</p>
@@ -512,7 +519,7 @@
 <li>the people you have starred</li>
 <li>your theme, fonts and layout settings, and any themes or presets you save by name</li>
 <li>themes and presets you send or receive, who they were between, and whether they were seen, tried or saved</li>
-<li>background pictures you upload</li>
+<li>background pictures and font files you upload</li>
 <li>which clubs you have put in Google Calendar (just the club, nothing from your calendar)</li>
 <li>messages that a club of yours has moved, and whether you have seen them</li>
 </ul>
@@ -538,6 +545,7 @@
 </section>
 <section class="policy-sec" id="pictures"><h2>Pictures and themes</h2>
 <p>Background pictures are shrunk and saved again before they are uploaded, which removes hidden details such as where a photo was taken. Each picture has a web address that is hard to guess, but anyone who has that address can open it. Please do not upload photos of people or anything private. You can delete your pictures in Settings.</p>
+<p>Font files you upload also have a web address that anyone holding it can open, and the address is included when you send or share a theme that uses the font. Only upload fonts you are allowed to share. You can delete your own fonts in Settings.</p>
 <p>The theme helper (the sparkle button) runs on your own device. What you type into it is not sent anywhere or saved.</p>
 </section>
 <section class="policy-sec" id="services"><h2>Services we rely on</h2>
@@ -547,7 +555,8 @@
 <li><strong>Google</strong> provides sign-in, Calendar, Classroom links, fonts and some of the logos.</li>
 <li><strong>GitHub Pages</strong> hosts the website files.</li>
 <li><strong>jsDelivr</strong> delivers one code library the site needs.</li>
-<li><strong>Wikimedia</strong> hosts the Google Calendar logo.</li>
+<li><strong>Wikimedia</strong> hosts some of the images.</li>
+<li><strong>ClouDNS</strong> hosts the domain name.</li>
 </ul>
 <p>Some of these may process information outside the UK.</p>
 </section>
