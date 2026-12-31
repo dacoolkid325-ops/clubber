@@ -36,7 +36,7 @@ jobs:
       - name: Stamp version number
         run: |
           VERSION="$(git rev-list --count HEAD)"
-          sed -i "s/&bull; Version 2\b/\&bull; Version $VERSION/" index.html privacy.html
+          sed -i "s/&bull; Version[ 0-9.]*/\&bull; Version $VERSION/" index.html privacy.html
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
