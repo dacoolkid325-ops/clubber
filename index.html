@@ -77,7 +77,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<meta name="application-n" content="2.0">
+<meta name="application-version" content="2.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous" defer></script>
 <script>try { if (localStorage.getItem('sb-xdxltoxzlnmwvweaeett-auth-token')) document.documentElement.classList.add('has-session'); } catch (e) {}</script>
 <style>
@@ -570,7 +570,7 @@
   <div>
     JHGS Clubs &bull; 
     <a href="privacy.html">Privacy Policy</a> &bull; 
-    <a href="https://github.com/dacoolkid325-ops/clubber/" target="_blank" rel="noopener">View on GitHub</a> &bull; Version 2.0
+    <a href="https://github.com/dacoolkid325-ops/clubber/" target="_blank" rel="noopener">View on GitHub</a> &bull; Version 2
   </div>
   <p class="disclaimer" style="font-size: 0.8em; opacity: 0.75; margin-top: 6px;">
     Disclaimer: This site is an independent student project and is not affiliated with, endorsed by, or officially connected to John Hampden Grammar School (JHGS) or the JHGS bird emblem.
@@ -884,6 +884,13 @@
   const BG_BUCKET = 'theme-backgrounds';
   const BG_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/i;
   const FONT_NAME = /^[A-Za-z0-9][A-Za-z0-9 ]{0,49}$/;
+  // an uploaded font is stored as its path in the theme-fonts bucket: userId/Name_1a2b3c4d.woff2
+  const FONT_FILE = /^([0-9a-f-]{36})\/([A-Za-z0-9-]{1,40})_([0-9a-f]{8})\.(woff2|woff|ttf|otf)$/;
+  const FONT_BUCKET = 'theme-fonts';
+  const isFont = v => FONT_NAME.test(v || '') || FONT_FILE.test(v || '');
+  const fontLabel = v => { const m = FONT_FILE.exec(v || ''); return m ? m[2].replace(/-/g, ' ') : v; };
+  const fontFamily = v => { const m = FONT_FILE.exec(v || ''); return m ? `${fontLabel(v)} ${m[3]}` : v; };
+  const fontUrl = path => `${SUPABASE_URL}/storage/v1/object/public/${FONT_BUCKET}/${path}`;
   const THEME_KEYS = ['system', 'light', 'dark', 'space', 'custom'];
   const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -1004,7 +1011,7 @@
 
   function applyFonts(root) {
     [['--font-ui', settings.font, 'system-ui, sans-serif'], ['--font-head', settings.headFont, 'Georgia, serif']].forEach(([prop, name, fallback]) => {
-      if (name && FONT_NAME.test(name)) { loadFont(name); root.style.setProperty(prop, `'${name}', ${fallback}`); }
+      if (name && isFont(name)) { loadFont(name); root.style.setProperty(prop, `'${fontFamily(name)}', ${fallback}`); }
       else root.style.removeProperty(prop);
     });
   }
@@ -1058,6 +1065,7 @@
     calLinks: new Set(),
     popupsReady: false,
     backgrounds: null,
+    myFonts: null,
     fontQuery: '',
     cloudWarned: false,
     fresh: true,
@@ -2184,6 +2192,7 @@
     state.currentView = view;
     if (view === 'profiles') loadAllProfiles();
     if (view === 'settings' && state.backgrounds === null) { state.backgrounds = []; loadBackgrounds(); }
+    if (view === 'settings' && state.myFonts === null) { state.myFonts = []; loadMyFonts(); }
     if (view === 'suggested') {
       loadSuggestions().then(() => { if (state.currentView === 'suggested') renderApp(); });
     }
@@ -2510,12 +2519,30 @@
       <span class="field-hint">Pictures are stored online so they follow you. Anyone who has a picture’s link can open it, so do not upload photos of people.</span>`;
   }
 
+  // your uploads, plus other people's fonts that your themes use (no delete on those)
+  function uploadedFontsHtml() {
+    const used = [settings.font, settings.headFont,
+      ...[...(state.saved || []), ...state.inbox].flatMap(r => [r.payload?.font, r.payload?.headFont])];
+    const theirs = [...new Set(used.filter(p => FONT_FILE.test(p || '') && !ownsFont(p)))];
+    const rows = [...(state.myFonts || []), ...theirs].map(p => `<div class="font-row">
+      <span style="font-family:'${esc(fontFamily(p))}'">${esc(fontLabel(p))}${ownsFont(p) ? '' : ' <small class="muted">(shared with you)</small>'}</span>
+      <button class="btn sm" data-font="${esc(p)}" onclick="useFont('font', this.dataset.font)">Text</button>
+      <button class="btn sm" data-font="${esc(p)}" onclick="useFont('headFont', this.dataset.font)">Headings</button>
+      ${ownsFont(p) ? `<button class="link" data-font="${esc(p)}" onclick="deleteFont(this.dataset.font)">Delete</button>` : ''}</div>`);
+    [...(state.myFonts || []), ...theirs].forEach(loadFont);
+    return `<div class="seg row-gap"><label class="opt" for="fontFile">Import a font</label>
+        <input id="fontFile" type="file" accept=".woff2,.woff,.ttf,.otf" class="hidden" onchange="uploadFont(this)"></div>
+      <span class="field-hint">Up to 2 MB. Anyone with the font’s link can download it, so only upload fonts you are allowed to share.</span>
+      <div class="row-gap">${rows.join('')}</div>`;
+  }
+
   function fontsHtml() {
     return `
-      <p class="muted" style="font-size:12.5px;margin-bottom:8px">Text: <strong>${esc(settings.font || 'Instrument Sans')}</strong>. Headings: <strong>${esc(settings.headFont || 'Newsreader')}</strong>.</p>
+      <p class="muted" style="font-size:12.5px;margin-bottom:8px">Text: <strong>${esc(fontLabel(settings.font) || 'Instrument Sans')}</strong>. Headings: <strong>${esc(fontLabel(settings.headFont) || 'Newsreader')}</strong>.</p>
       <input id="fontSearch" class="input" style="max-width:320px" placeholder="Search Google Fonts" autocomplete="off" value="${esc(state.fontQuery)}" oninput="searchFonts(this.value)">
       <div id="fontResults" class="row-gap"></div>
-      ${settings.font || settings.headFont ? '<button class="btn sm row-gap" onclick="useFont(\'font\', \'\')">Back to the normal fonts</button>' : ''}`;
+      ${settings.font || settings.headFont ? '<button class="btn sm row-gap" onclick="useFont(\'font\', \'\')">Back to the normal fonts</button>' : ''}
+      ${uploadedFontsHtml()}`;
   }
 
   function renderSettings(main) {
@@ -2554,7 +2581,7 @@
             <label class="picker" style="margin-left:6px"><input type="color" value="${settings.accent}" oninput="setAccentLive(this.value)" onchange="renderApp()"> Custom</label>
           </div>`)}
         ${block('Background', '', backgroundHtml())}
-        ${block('Fonts', 'From Google Fonts.', fontsHtml())}
+        ${block('Fonts', 'From Google Fonts, or your own file.', fontsHtml())}
         ${block('Share theme', 'Send it to someone, or use a code.', `
           <div class="seg"><button class="opt" onclick="sendCurrent('theme')">Send to someone</button><button class="opt" onclick="copyCode(currentItem('theme'))">Copy code</button><button class="opt" onclick="downloadItem(currentItem('theme'))">Download file</button></div>
           <div class="pickers" style="align-items:center">
@@ -3479,8 +3506,8 @@
     const slotLabels = { 'Before School': 'Before school', 'Lunchtime': 'Lunchtime', 'After School': 'After school' };
     const slots = [...SLOTS, ...clubs.map(c => c.time_slot).filter(s => s && !SLOTS.includes(s)).filter((v, i, a) => a.indexOf(v) === i)];
 
-    const UI = `"${settings.font || 'Instrument Sans'}", system-ui, -apple-system, "Segoe UI", sans-serif`;
-    const HEAD = `"${settings.headFont || 'Newsreader'}", Georgia, serif`;
+    const UI = `"${fontFamily(settings.font) || 'Instrument Sans'}", system-ui, -apple-system, "Segoe UI", sans-serif`;
+    const HEAD = `"${fontFamily(settings.headFont) || 'Newsreader'}", Georgia, serif`;
     const W = 1600, pad = 44, slotColW = 152, gap = 10, headH = 44;
     const colW = (W - pad * 2 - slotColW - gap * days.length) / days.length;
     const rowH = slots.map(slot => {
@@ -3608,8 +3635,8 @@
     canvas.width = W * 2; canvas.height = H * 2;
     const ctx = canvas.getContext('2d');
     ctx.scale(2, 2);
-    const UI = `"${settings.font || 'Instrument Sans'}", system-ui, -apple-system, "Segoe UI", sans-serif`;
-    const HEAD = `"${settings.headFont || 'Newsreader'}", Georgia, serif`;
+    const UI = `"${fontFamily(settings.font) || 'Instrument Sans'}", system-ui, -apple-system, "Segoe UI", sans-serif`;
+    const HEAD = `"${fontFamily(settings.headFont) || 'Newsreader'}", Georgia, serif`;
     const rr = (x, y, w, h, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
     const fit = (text, maxW) => {
       if (ctx.measureText(text).width <= maxW) return text;
@@ -3978,8 +4005,8 @@
       theme: o.theme,
       accent: o.accent,
       custom,
-      font: FONT_NAME.test(o.font || '') ? o.font : '',
-      headFont: FONT_NAME.test(o.headFont || '') ? o.headFont : '',
+      font: isFont(o.font) ? o.font : '',
+      headFont: isFont(o.headFont) ? o.headFont : '',
       gradient: {
         on: g.on === true,
         from: HEX.test(g.from) ? g.from : DEFAULT_SETTINGS.gradient.from,
@@ -4054,8 +4081,14 @@
     document.head.appendChild(link);
   }
   function loadFont(name) {
-    if (!name || !FONT_NAME.test(name) || loadedFonts.has(name)) return;
+    if (!name || !isFont(name) || loadedFonts.has(name)) return;
     loadedFonts.add(name);
+    if (FONT_FILE.test(name)) {
+      const face = new FontFace(fontFamily(name), `url("${fontUrl(name)}")`, { display: 'swap' });
+      document.fonts.add(face);
+      face.load().catch(e => { console.warn('font did not load', e); document.fonts.delete(face); loadedFonts.delete(name); });
+      return;
+    }
     const base = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(name).replace(/%20/g, '+')}`;
     // some fonts only come in one weight, so fall back to asking for no particular weight
     addFontSheet(`${base}:wght@400;500;600;700&display=swap`, () =>
@@ -4152,6 +4185,68 @@
     await loadBackgrounds();
   }
 
+  /* ---------- uploaded fonts ---------- */
+  const FONT_TYPES = { woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf' };
+
+  // trust the first bytes of the file, not its name
+  function fontKind(bytes) {
+    const tag = String.fromCharCode(...bytes.slice(0, 4));
+    if (tag === 'wOF2') return 'woff2';
+    if (tag === 'wOFF') return 'woff';
+    if (tag === 'OTTO') return 'otf';
+    if (tag === 'true' || tag === '\u0000\u0001\u0000\u0000') return 'ttf';
+    return '';
+  }
+  async function uploadFont(input) {
+    const file = input.files && input.files[0];
+    input.value = '';
+    if (!file) return;
+    if (state.offline) return showToast('You are offline');
+    if (file.size > 2 * 1024 * 1024) return showMessage('Too big', 'That font file is over 2 MB.', 'Use a smaller file. WOFF2 files are usually the smallest.');
+    const data = await file.arrayBuffer();
+    const kind = fontKind(new Uint8Array(data));
+    try {
+      if (!kind) throw new Error('not a font');
+      await new FontFace('jhgs-check', data.slice(0)).load();
+    } catch (e) {
+      console.warn(e);
+      return showMessage('That is not a font', 'The file could not be read as a font.', 'Use a WOFF2, WOFF, TTF or OTF file.');
+    }
+    const suggested = file.name.replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9]+/g, ' ').trim().slice(0, 40);
+    const typed = await askName('Name this font', suggested || 'My font');
+    if (!typed) return;
+    const label = typed.replace(/[^A-Za-z0-9]+/g, ' ').trim().slice(0, 40).trim().replace(/ /g, '-') || 'My-font';
+    const id = [...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(16).padStart(2, '0')).join('');
+    const path = `${state.user.id}/${label}_${id}.${kind}`;
+    const { error } = await sb.storage.from(FONT_BUCKET).upload(path, new Blob([data], { type: FONT_TYPES[kind] }), { contentType: FONT_TYPES[kind], cacheControl: '31536000' });
+    if (error) {
+      if (/row-level security|unauthorized/i.test(error.message || '') && (state.myFonts || []).length >= 10)
+        return showMessage('Font limit reached', 'You can keep 10 uploaded fonts.', 'Delete one, then upload again.');
+      return showError('Could not upload the font', error);
+    }
+    showToast(`Uploaded “${fontLabel(path)}”. Choose Text or Headings to use it`);
+    await loadMyFonts();
+  }
+  async function loadMyFonts() {
+    if (!state.user || state.offline) return;
+    const { data, error } = await sb.storage.from(FONT_BUCKET).list(state.user.id, { limit: 20, sortBy: { column: 'created_at', order: 'desc' } });
+    if (error) console.warn('fonts list failed', error);
+    state.myFonts = (data || []).map(f => `${state.user.id}/${f.name}`).filter(p => FONT_FILE.test(p));
+    if (state.currentView === 'settings') renderApp();
+  }
+  const ownsFont = path => FONT_FILE.test(path) && path.startsWith(`${state.user?.id}/`);
+  async function deleteFont(path) {
+    if (!ownsFont(path)) return;
+    if (!confirm(`Delete "${fontLabel(path)}"? Anyone you sent it to will go back to the normal font.`)) return;
+    const { data, error } = await sb.storage.from(FONT_BUCKET).remove([path]);
+    if (error || !data?.length) return showError('Could not delete the font', error);
+    if (settings.font === path) settings.font = '';
+    if (settings.headFont === path) settings.headFont = '';
+    commitSettings();
+    loadedFonts.delete(path);
+    await loadMyFonts();
+  }
+
   /* ---------- Google Fonts search ---------- */
   const FALLBACK_FONTS = ('Inter,Roboto,Open Sans,Lato,Montserrat,Poppins,Nunito,Nunito Sans,Raleway,Oswald,Source Sans 3,Work Sans,Rubik,DM Sans,Manrope,' +
     'Quicksand,Karla,Outfit,Figtree,Lexend,Atkinson Hyperlegible,Comic Neue,Fredoka,Baloo 2,Josefin Sans,Space Grotesk,Sora,Urbanist,Plus Jakarta Sans,' +
@@ -4200,7 +4295,7 @@
   }
   function useFont(slot, name) {
     if (!name) return editSettings(s => { s.font = ''; s.headFont = ''; }, { label: 'Fonts reset' });
-    if (!FONT_NAME.test(name)) return;
+    if (!isFont(name)) return;
     loadFont(name);
     editSettings(s => { s[slot] = name; }, { label: 'Font saved' });
   }
@@ -4340,7 +4435,7 @@
     const l = item.look;
     const c = l.theme === 'custom' ? l.custom : THEMES[l.theme === 'system' ? 'light' : l.theme];
     const back = l.gradient.on ? `linear-gradient(${l.gradient.angle}deg, ${l.gradient.from}, ${l.gradient.to})` : c.bg;
-    const extras = [l.theme === 'system' ? 'Follows your device' : '', l.font ? `Text: ${l.font}` : '', l.headFont ? `Headings: ${l.headFont}` : '',
+    const extras = [l.theme === 'system' ? 'Follows your device' : '', l.font ? `Text: ${fontLabel(l.font)}` : '', l.headFont ? `Headings: ${fontLabel(l.headFont)}` : '',
       l.gradient.on ? 'Gradient' : '', l.bg.path ? 'Background picture' : ''].filter(Boolean);
     return `<div class="look-pv" style="background:${back}">
         <div style="background:${c.surface};color:${c.text}"><b>Aa</b> Chess Club <i style="background:${l.accent};color:${inkFor(l.accent)}">Join</i></div>
@@ -4607,6 +4702,20 @@
     [/\b(modern font|bold font)\b/, 'Poppins', 'Poppins'], [/\b(easy to read|readable|dyslexi\w*|accessible)\b/, 'Atkinson Hyperlegible', 'Atkinson Hyperlegible']
   ];
 
+  // [text font, heading font] pairs, so new themes do not all look alike
+  const FONT_PAIRS = [
+    ['Inter', 'Fraunces'], ['Nunito', 'Fredoka'], ['Poppins', 'Poppins'], ['Lora', 'Playfair Display'], ['Work Sans', 'Bitter'],
+    ['DM Sans', 'DM Serif Display'], ['Karla', 'Libre Baskerville'], ['Outfit', 'Outfit'], ['Quicksand', 'Baloo 2'],
+    ['Rubik', 'Bebas Neue'], ['Manrope', 'Sora'], ['Figtree', 'Lobster'], ['Space Grotesk', 'Righteous'], ['Lexend', 'Josefin Sans']
+  ];
+  let lastPair = -1;
+  function freshPair(current) {
+    let i;
+    do { i = Math.floor(Math.random() * FONT_PAIRS.length); } while (i === lastPair || FONT_PAIRS[i][0] === current);
+    lastPair = i;
+    return FONT_PAIRS[i];
+  }
+
   function hexToHsl(hex) {
     const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
     const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
@@ -4762,6 +4871,15 @@
     if (named) { t.font = t.headFont = named[1].replace(/\b[a-z]/g, c => c.toUpperCase()); changes.push(`the ${t.font} font`); }
     else if (knownFont) { t.font = t.headFont = knownFont; changes.push(`the ${knownFont} font`); }
     else if (fontWord) { t.font = fontWord[1]; t.headFont = fontWord[2]; changes.push(`the ${fontWord[1]} font`); }
+
+    // a new theme (or "another font") gets new fonts. Small tweaks keep the ones you have
+    const choseFont = named || knownFont || fontWord || /\b(default|normal|original|same|keep( the)?) font/.test(q);
+    const anotherFont = !choseFont && /\b(different|another|new|change( the)?|random)\s+fonts?\b/.test(q);
+    const newTheme = !mood && changes.length && (whole.length || (!previous && !found.length && (wantsDark || wantsLight)));
+    if (anotherFont || (!choseFont && newTheme)) {
+      [t.font, t.headFont] = freshPair(t.font);
+      changes.push(`${fontLabel(t.font)} with ${fontLabel(t.headFont)} headings`);
+    }
 
     if (!changes.length) {
       return { reply: 'I did not catch a colour, mood or font there. Try something like “ocean”, “dark purple with a gold accent”, “pastel with a gradient” or “make it darker”.', theme: null };
