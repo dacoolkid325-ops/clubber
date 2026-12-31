@@ -1,11 +1,15 @@
 name: Ping IndexNow on Deploy
 
 on:
-  page_build:
+  workflow_run:
+    workflows: ["Deploy static content to Pages"]
+    types: [completed]
   workflow_dispatch:
 
 jobs:
   indexnow:
+    # skip if the deploy failed
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Submit URLs to IndexNow
