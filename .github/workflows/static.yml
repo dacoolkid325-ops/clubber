@@ -35,7 +35,7 @@ jobs:
           fetch-depth: 0   # the whole history, so commits can be counted
       - name: Stamp version number
         run: |
-          VERSION="2.$(git rev-list --count HEAD)"
+          VERSION="$(git rev-list --count HEAD)"
           sed -i "s/&bull; Version 2\b/\&bull; Version $VERSION/" index.html privacy.html
       - name: Setup Pages
         uses: actions/configure-pages@v5
