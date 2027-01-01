@@ -37,6 +37,7 @@ jobs:
         run: |
           VERSION="$(git rev-list --count HEAD)"
           sed -i "s/&bull; Version[ 0-9.]*/\&bull; Version $VERSION/" index.html privacy.html
+          sed -i "s|class=\"gate-ver\">[^<]*<|class=\"gate-ver\">V$VERSION<|" index.html
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
