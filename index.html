@@ -948,6 +948,7 @@
     yearFilter: 'hide',
     font: '',
     headFont: '',
+    homeView: 'timetable',
     gradient: { on: false, from: '#F6F3EC', to: '#E7D9B0', angle: 135 },
     bg: { path: '', dim: 65 }
   };
@@ -964,6 +965,9 @@
     return s;
   }
   let settings = loadSettings();
+  const PREF_CHOICES_HOME = ['timetable', 'today', 'trending', 'suggested', 'myclubs', 'free', 'profiles', 'settings'];
+  let pickedPage = false;   // true once the person uses the menu
+  document.addEventListener('click', e => { if (e.target.closest('.nav-btn[data-nav]')) pickedPage = true; }, true);
   function saveSettings() { lsSet('jhgs_settings', JSON.stringify(settings)); }
 
   function lum(hex) {
@@ -1047,7 +1051,7 @@
     suggestSort: 'top',
     reportingId: null,
     voteBusy: false,
-    currentView: 'timetable',
+    currentView: PREF_CHOICES_HOME.includes(settings.homeView) ? settings.homeView : 'timetable',
     activeModalClubId: null,
     notificationsEnabled: lsGet('jhgs_notif') === 'true',
     notifiedKeys: new Set(),
@@ -1301,6 +1305,7 @@
 
     // 3. everything else, without holding the screen up
     await Promise.all([initStarred(), cloudLoad(), loadSuggestions(), loadSaved(), loadInbox(), loadMoves(), isAdmin() ? loadSubmissions() : null]);
+    if (!pickedPage && PREF_CHOICES_HOME.includes(settings.homeView)) { pickedPage = true; if (state.currentView !== settings.homeView) setView(settings.homeView); }
     syncYearUI();
     renderApp();
     saveSnapshot();
@@ -2637,11 +2642,12 @@
             <label class="btn sm" for="codeFile">Open file</label>
             <input id="codeFile" type="file" accept=".json,application/json" class="hidden" onchange="openCodeFile(this)" />
           </div>`)}
-        ${block('Setting presets', 'Layout, day order, sorting, time format, slots, card size, descriptions and year filter.', `
+        ${block('Setting presets', 'Layout, day order, sorting, time format, slots, card size, descriptions, year filter and home page.', `
           <div class="seg"><button class="opt" onclick="saveCurrent('preset')">Save current settings</button><button class="opt" onclick="sendCurrent('preset')">Send to someone</button><button class="opt" onclick="copyCode(currentItem('preset'))">Copy code</button></div>
           ${savedListHtml('preset')}`)}
         ${block('Shared with you', '', inboxHtml())}
         ${block('Layout', '', seg('layout', [['columns', 'Columns (days left to right)'], ['rows', 'Rows (days top to bottom)'], ['grid', 'Grid (one list of cards)']]))}
+        ${block('Default home page', 'The page that opens when you visit.', seg('homeView', Object.entries(PREF_WORDS.homeView[1])))}
         ${block('Day order', '', seg('dayOrder', [['mon-fri', 'Monday first'], ['fri-mon', 'Friday first'], ['today-first', 'Today first']]))}
         ${block('Sort by', '', seg('sortBy', [['time', 'Start time'], ['name', 'Name']]))}
         ${block('Time format', '', seg('timeFormat', [['24h', '24 hour (13:10)'], ['12h', '12 hour (1:10pm)']]))}
@@ -4025,7 +4031,8 @@
   const PREF_CHOICES = {
     layout: ['columns', 'rows', 'grid'], dayOrder: ['mon-fri', 'fri-mon', 'today-first'], sortBy: ['time', 'name'],
     timeFormat: ['24h', '12h'], groupBySlot: [true, false], density: ['comfortable', 'compact'],
-    showDescriptions: [true, false], yearFilter: ['hide', 'all']
+    showDescriptions: [true, false], yearFilter: ['hide', 'all'],
+    homeView: ['timetable', 'today', 'trending', 'suggested', 'myclubs', 'free', 'profiles', 'settings']
   };
   const PREF_WORDS = {
     layout: ['Layout', { columns: 'Columns', rows: 'Rows', grid: 'Grid' }],
@@ -4035,7 +4042,8 @@
     groupBySlot: ['Slots', { true: 'Grouped', false: 'One list' }],
     density: ['Cards', { comfortable: 'Comfortable', compact: 'Compact' }],
     showDescriptions: ['Descriptions', { true: 'Shown', false: 'Hidden' }],
-    yearFilter: ['Years', { hide: 'Mine only', all: 'All' }]
+    yearFilter: ['Years', { hide: 'Mine only', all: 'All' }],
+    homeView: ['Home page', { timetable: 'Timetable', today: 'Today', trending: 'Trending', suggested: 'Suggested', myclubs: 'My clubs', free: 'Free slots', profiles: 'Profiles', settings: 'Settings' }]
   };
   const pickLook = s => ({ theme: s.theme, accent: s.accent, custom: { ...s.custom }, font: s.font, headFont: s.headFont, gradient: { ...s.gradient }, bg: { ...s.bg } });
   const pickPrefs = s => Object.fromEntries(Object.keys(PREF_CHOICES).map(k => [k, s[k]]));
@@ -4325,6 +4333,18 @@
     })();
     return fontListLoading;
   }
+  const previews = new Set();
+  async function previewFont(name) {
+    if (previews.has(name)) return;
+    previews.add(name);
+    try {
+      const res = await fetch(`https://fonts.googleapis.com/css2?family=${encodeURIComponent(name)}&text=${encodeURIComponent(name)}`);
+      if (!res.ok) throw new Error(res.status);
+      const style = document.createElement('style');
+      style.textContent = (await res.text()).replace(/font-family: '[^']*'/g, `font-family: 'pv ${name}'`);
+      document.head.appendChild(style);
+    } catch (e) { previews.delete(name); }
+  }
   async function searchFonts(q) {
     state.fontQuery = q;
     const list = await loadFontList();
@@ -4338,10 +4358,11 @@
       // without an API key the list is short, so let people type any exact Google Fonts name
       found = [...found, typed.replace(/\b[a-z]/g, c => c.toUpperCase())];
     }
-    box.innerHTML = found.map(f => `<div class="font-row"><span>${esc(f)}</span>
+    box.innerHTML = found.map(f => `<div class="font-row"><span style="font-family:'pv ${esc(f)}', var(--font-ui);font-size:19px">${esc(f)}</span>
       <button class="btn sm" data-font="${esc(f)}" onclick="useFont('font', this.dataset.font)">Text</button>
       <button class="btn sm" data-font="${esc(f)}" onclick="useFont('headFont', this.dataset.font)">Headings</button></div>`).join('')
       || '<p class="empty">No fonts match.</p>';
+    found.forEach(previewFont);
   }
   function useFont(slot, name) {
     if (!name) return editSettings(s => { s.font = ''; s.headFont = ''; }, { label: 'Fonts reset' });
