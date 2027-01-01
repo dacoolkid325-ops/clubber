@@ -625,6 +625,8 @@
     $('none').classList.toggle('hidden', found > 0);
     mark();
   }
+  // the clicked section only stays lit until the reader moves the page themselves
+  ['wheel', 'touchmove', 'keydown', 'mousedown'].forEach(t => addEventListener(t, () => { chosen = null; }, { passive: true }));
   addEventListener('scroll', () => requestAnimationFrame(mark), { passive: true });
   mark();
 </script>
