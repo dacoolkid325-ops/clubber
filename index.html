@@ -448,6 +448,7 @@
   html.has-session #authGate { display: none; }
   html.has-session body:has(#appShell.hidden)::after { content: 'Loading'; display: block; padding: 40px; text-align: center; color: var(--muted); }
   .dialog-head .btn.sm { white-space: nowrap; }
+  .ai-modes { padding: 12px 22px 0; }
 </style>
 </head>
 <body>
@@ -827,6 +828,10 @@
       <div class="seg" style="flex-wrap:nowrap"><button class="btn sm" onclick="newThread()">New thread</button>
         <button class="icon-btn" onclick="closeHelper()" aria-label="Close">&times;</button></div>
     </div>
+    <div class="seg ai-modes" role="group" aria-label="Who answers">
+      <button type="button" class="opt on" id="modeLocal" onclick="setAiMode('local')">Built-in</button>
+      <button type="button" class="opt" id="modeGpt" onclick="setAiMode('gpt')">ChatGPT</button>
+    </div>
     <div id="aiThread" class="ai-thread" aria-live="polite"></div>
     <form id="aiForm" class="ai-form" onsubmit="submitHelper(event)">
       <input id="aiInput" class="input" maxlength="300" autocomplete="off" placeholder="e.g. dark ocean with a gold accent" aria-label="Describe a theme">
@@ -875,11 +880,8 @@
   let sb = null;   // created once the Supabase script has loaded
 
   /* Optional keys. The site works with both left empty. */
-  // Google Fonts Developer API key. It is visible to anyone, so in Google Cloud restrict it
-  // to the "Web Fonts Developer API" and to the website https://dacoolkid325.cloud-ip.cc/*
-  const GOOGLE_FONTS_KEY = '';
   // Name of the deployed Edge Function (see theme-ai.ts). Empty = the helper runs on the device.
-  const AI_FUNCTION = '';
+  const AI_FUNCTION = 'theme-ai';   // the ChatGPT button calls this Edge Function
 
   const BG_BUCKET = 'theme-backgrounds';
   const BG_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/i;
@@ -887,9 +889,10 @@
   // an uploaded font is stored as its path in the theme-fonts bucket: userId/Name_1a2b3c4d.woff2
   const FONT_FILE = /^([0-9a-f-]{36})\/([A-Za-z0-9-]{1,40})_([0-9a-f]{8})\.(woff2|woff|ttf|otf)$/;
   const FONT_BUCKET = 'theme-fonts';
-  const isFont = v => FONT_NAME.test(v || '') || FONT_FILE.test(v || '');
-  const fontLabel = v => { const m = FONT_FILE.exec(v || ''); return m ? m[2].replace(/-/g, ' ') : v; };
-  const fontFamily = v => { const m = FONT_FILE.exec(v || ''); return m ? `${fontLabel(v)} ${m[3]}` : v; };
+  const SYS_FONT = /^sys:[A-Za-z0-9][A-Za-z0-9 ._-]{0,59}$/;   // a font installed on the device
+  const isFont = v => FONT_NAME.test(v || '') || FONT_FILE.test(v || '') || SYS_FONT.test(v || '');
+  const fontLabel = v => { if (SYS_FONT.test(v || '')) return v.slice(4); const m = FONT_FILE.exec(v || ''); return m ? m[2].replace(/-/g, ' ') : v; };
+  const fontFamily = v => { const m = FONT_FILE.exec(v || ''); return m ? `${fontLabel(v)} ${m[3]}` : fontLabel(v); };
   const fontUrl = path => `${SUPABASE_URL}/storage/v1/object/public/${FONT_BUCKET}/${path}`;
   const THEME_KEYS = ['system', 'light', 'dark', 'space', 'custom'];
   const HEX = /^#[0-9a-f]{6}$/i;
@@ -1066,6 +1069,8 @@
     popupsReady: false,
     backgrounds: null,
     myFonts: null,
+    fontTab: 'google',
+    systemFonts: null,
     fontQuery: '',
     cloudWarned: false,
     fresh: true,
@@ -2488,7 +2493,7 @@
     if (!state.inbox.length) return '<p class="empty">Nothing has been shared with you yet.</p>';
     return `<div class="saved" style="margin-top:0">${state.inbox.map(r => {
       const id = esc(r.id);
-      return `<div class="saved-row"><span class="nm">${esc(r.name)}<small>${r.kind === 'theme' ? 'Theme' : 'Preset'} from ${esc(r.sender_name || 'someone')}, ${esc(dateShort(r.created_at))}</small></span>
+      return `<div class="saved-row"><span class="nm">${esc(r.name)}<small>${KIND_WORD[r.kind] || 'Item'} from ${esc(r.sender_name || 'someone')}, ${esc(dateShort(r.created_at))}</small></span>
         <button class="btn sm" onclick="useShare('${id}', 'try')">Try it</button>
         <button class="btn sm" onclick="useShare('${id}', 'save')">Save</button>
         <button class="link" onclick="deleteShare('${id}')">Remove</button></div>`;
@@ -2519,15 +2524,19 @@
       <span class="field-hint">Pictures are stored online so they follow you. Anyone who has a picture’s link can open it, so do not upload photos of people.</span>`;
   }
 
+  const fontItem = p => ({ kind: 'font', name: fontLabel(p), font: p });
   // your uploads, plus other people's fonts that your themes use (no delete on those)
   function uploadedFontsHtml() {
     const used = [settings.font, settings.headFont,
+      ...[...(state.saved || []), ...state.inbox].map(r => r.payload?.type === 'font' ? r.payload.font : null),
       ...[...(state.saved || []), ...state.inbox].flatMap(r => [r.payload?.font, r.payload?.headFont])];
     const theirs = [...new Set(used.filter(p => FONT_FILE.test(p || '') && !ownsFont(p)))];
     const rows = [...(state.myFonts || []), ...theirs].map(p => `<div class="font-row">
       <span style="font-family:'${esc(fontFamily(p))}'">${esc(fontLabel(p))}${ownsFont(p) ? '' : ' <small class="muted">(shared with you)</small>'}</span>
       <button class="btn sm" data-font="${esc(p)}" onclick="useFont('font', this.dataset.font)">Text</button>
       <button class="btn sm" data-font="${esc(p)}" onclick="useFont('headFont', this.dataset.font)">Headings</button>
+      <button class="btn sm" data-font="${esc(p)}" onclick="openSend(fontItem(this.dataset.font))">Send</button>
+      <button class="link" data-font="${esc(p)}" onclick="copyCode(fontItem(this.dataset.font))">Copy code</button>
       ${ownsFont(p) ? `<button class="link" data-font="${esc(p)}" onclick="deleteFont(this.dataset.font)">Delete</button>` : ''}</div>`);
     [...(state.myFonts || []), ...theirs].forEach(loadFont);
     return `<div class="seg row-gap"><label class="opt" for="fontFile">Import a font</label>
@@ -2536,13 +2545,51 @@
       <div class="row-gap">${rows.join('')}</div>`;
   }
 
+  function setFontTab(tab) { state.fontTab = tab; renderApp(); }
+
+  async function loadSystemFonts() {
+    if (!window.queryLocalFonts) return;
+    try {
+      const all = await window.queryLocalFonts();     // the browser asks permission first
+      state.systemFonts = [...new Set(all.map(f => f.family))].filter(f => SYS_FONT.test('sys:' + f)).sort();
+      if (!state.systemFonts.length) showMessage('No fonts listed', 'Your browser did not share any fonts.', 'Allow font access in the site settings, or type a font name instead.');
+      renderApp();
+    } catch (e) {
+      console.warn(e);
+      showMessage('Fonts not shared', 'The browser did not allow access to your fonts.', 'Allow it in the site settings, or type a font name instead.');
+    }
+  }
+  const sysRows = q => (state.systemFonts || []).filter(f => f.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 30)
+    .map(f => `<div class="font-row"><span style="font-family:'${esc(f)}'">${esc(f)}</span>
+      <button class="btn sm" data-font="sys:${esc(f)}" onclick="useFont('font', this.dataset.font)">Text</button>
+      <button class="btn sm" data-font="sys:${esc(f)}" onclick="useFont('headFont', this.dataset.font)">Headings</button></div>`).join('') || '<p class="empty">No fonts match.</p>';
+  function useTyped(slot) {
+    const name = 'sys:' + $('sysName').value.trim();
+    if (!SYS_FONT.test(name)) return showToast('Type the font name using letters and numbers');
+    useFont(slot, name);
+  }
+  function systemFontsHtml() {
+    const listed = state.systemFonts?.length
+      ? `<input class="input" style="max-width:320px" placeholder="Search your fonts" aria-label="Search your fonts" oninput="$('sysList').innerHTML = sysRows(this.value)"><div id="sysList" class="row-gap">${sysRows('')}</div>`
+      : window.queryLocalFonts ? '<button class="opt" onclick="loadSystemFonts()">Show my fonts</button>'
+      : '<p class="field-hint">This browser cannot list your fonts (Chrome and Edge on a computer can). Type a name instead.</p>';
+    return `${listed}
+      <div class="pickers" style="align-items:center"><input id="sysName" class="input" style="max-width:220px" maxlength="60" placeholder="Or type a font name" aria-label="Font name">
+        <button class="btn sm" onclick="useTyped('font')">Text</button><button class="btn sm" onclick="useTyped('headFont')">Headings</button></div>
+      <span class="field-hint">Only shows on devices that have the font. To share the font itself, import its file under Uploaded.</span>`;
+  }
+
   function fontsHtml() {
-    return `
-      <p class="muted" style="font-size:12.5px;margin-bottom:8px">Text: <strong>${esc(fontLabel(settings.font) || 'Instrument Sans')}</strong>. Headings: <strong>${esc(fontLabel(settings.headFont) || 'Newsreader')}</strong>.</p>
+    const tab = state.fontTab || 'google';
+    const tabs = [['google', 'Google'], ['uploaded', 'Uploaded'], ['system', 'System']]
+      .map(([k, label]) => `<button class="opt ${tab === k ? 'on' : ''}" onclick="setFontTab('${k}')">${label}</button>`).join('');
+    const google = `
       <input id="fontSearch" class="input" style="max-width:320px" placeholder="Search Google Fonts" autocomplete="off" value="${esc(state.fontQuery)}" oninput="searchFonts(this.value)">
-      <div id="fontResults" class="row-gap"></div>
-      ${settings.font || settings.headFont ? '<button class="btn sm row-gap" onclick="useFont(\'font\', \'\')">Back to the normal fonts</button>' : ''}
-      ${uploadedFontsHtml()}`;
+      <div id="fontResults" class="row-gap"></div>`;
+    return `<div class="seg">${tabs}</div>
+      <p class="muted row-gap" style="font-size:12.5px;margin-bottom:8px">Text: <strong>${esc(fontLabel(settings.font) || 'Instrument Sans')}</strong>. Headings: <strong>${esc(fontLabel(settings.headFont) || 'Newsreader')}</strong>.</p>
+      ${tab === 'google' ? google : tab === 'uploaded' ? uploadedFontsHtml() + ((state.saved || []).some(r => r.kind === 'font') ? savedListHtml('font') : '') : systemFontsHtml()}
+      ${settings.font || settings.headFont ? '<button class="btn sm row-gap" onclick="useFont(\'font\', \'\')">Back to the normal fonts</button>' : ''}`;
   }
 
   function renderSettings(main) {
@@ -2581,11 +2628,11 @@
             <label class="picker" style="margin-left:6px"><input type="color" value="${settings.accent}" oninput="setAccentLive(this.value)" onchange="renderApp()"> Custom</label>
           </div>`)}
         ${block('Background', '', backgroundHtml())}
-        ${block('Fonts', 'From Google Fonts, or your own file.', fontsHtml())}
+        ${block('Fonts', 'Google Fonts, your own files, or fonts on this device.', fontsHtml())}
         ${block('Share theme', 'Send it to someone, or use a code.', `
           <div class="seg"><button class="opt" onclick="sendCurrent('theme')">Send to someone</button><button class="opt" onclick="copyCode(currentItem('theme'))">Copy code</button><button class="opt" onclick="downloadItem(currentItem('theme'))">Download file</button></div>
           <div class="pickers" style="align-items:center">
-            <input id="codeInput" class="input" style="max-width:280px" placeholder="Paste a theme or preset code" />
+            <input id="codeInput" class="input" style="max-width:280px" placeholder="Paste a theme, preset or font code" />
             <button class="btn sm" onclick="openCodeText(document.getElementById('codeInput').value)">Open</button>
             <label class="btn sm" for="codeFile">Open file</label>
             <input id="codeFile" type="file" accept=".json,application/json" class="hidden" onchange="openCodeFile(this)" />
@@ -2607,7 +2654,7 @@
         ${block('Export', '', `<div class="seg"><button class="opt" onclick="exportFullTimetablePng()">Export full timetable</button><button class="opt" onclick="exportYourTimetablePng()">Export your timetable</button></div>`)}
         ${block('Reset', 'Puts every setting back. You can undo it.', `<button class="btn sm" onclick="resetSettings()">Reset</button>`)}
       </div>`;
-    searchFonts(state.fontQuery);
+    if ($('fontResults')) searchFonts(state.fontQuery);
   }
 
   /* ---------- admin ---------- */
@@ -4032,6 +4079,7 @@
   function readPayload(o) {
     if (!o || (o.v !== 1 && o.v !== 2)) return null;
     const name = String(o.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (o.type === 'font') return isFont(o.font) ? { kind: 'font', name: name || fontLabel(o.font), font: o.font } : null;
     if (o.type === 'preset') {
       const prefs = cleanPrefs(o.prefs);
       return prefs ? { kind: 'preset', name: name || 'Preset', prefs } : null;
@@ -4039,12 +4087,15 @@
     const look = cleanLook(o);   // version 1 codes had no type, fonts or backgrounds
     return look ? { kind: 'theme', name: name || 'Theme', look } : null;
   }
-  const payloadOf = item => item.kind === 'theme'
+  const payloadOf = item => item.kind === 'font'
+    ? { v: 2, type: 'font', name: item.name, font: item.font }
+    : item.kind === 'theme'
     ? { v: 2, type: 'theme', name: item.name, ...item.look }
     : { v: 2, type: 'preset', name: item.name, prefs: item.prefs };
 
   function applyInto(s, item) {
-    if (item.kind === 'theme') Object.assign(s, clone(item.look));
+    if (item.kind === 'font') { loadFont(item.font); s.font = s.headFont = item.font; }
+    else if (item.kind === 'theme') Object.assign(s, clone(item.look));
     else Object.assign(s, item.prefs);
   }
   function applyItem(item) {
@@ -4082,6 +4133,7 @@
   }
   function loadFont(name) {
     if (!name || !isFont(name) || loadedFonts.has(name)) return;
+    if (SYS_FONT.test(name)) return;   // already on the device
     loadedFonts.add(name);
     if (FONT_FILE.test(name)) {
       const face = new FontFace(fontFamily(name), `url("${fontUrl(name)}")`, { display: 'swap' });
@@ -4255,33 +4307,31 @@
     'Bebas Neue,Anton,Lobster,Orbitron,Press Start 2P,VT323,Bungee,Righteous,Permanent Marker,Instrument Sans,Newsreader').split(',');
   let fontList = null, fontListLive = false, fontListLoading = null;
 
+  // asks our server, which holds the Google key. Fetched fresh on each visit
   function loadFontList() {
     if (fontList) return Promise.resolve(fontList);
     if (fontListLoading) return fontListLoading;
     fontListLoading = (async () => {
       try {
-        const cached = JSON.parse(lsGet('jhgs_fonts') || 'null');
-        if (GOOGLE_FONTS_KEY && cached && Date.now() - cached.at < 7 * 86400000) { fontListLive = true; return (fontList = cached.list); }
-        if (GOOGLE_FONTS_KEY) {
-          const res = await fetch(`https://www.googleapis.com/webfonts/v1/webfonts?sort=popularity&fields=items(family)&key=${encodeURIComponent(GOOGLE_FONTS_KEY)}`);
-          if (!res.ok) throw new Error(`Fonts API ${res.status}`);
-          const list = (await res.json()).items.map(i => i.family).filter(f => FONT_NAME.test(f));
-          lsSet('jhgs_fonts', JSON.stringify({ at: Date.now(), list }));
-          fontListLive = true;
-          return (fontList = list);
-        }
-      } catch (e) { console.warn('Google Fonts list failed', e); }
-      return (fontList = FALLBACK_FONTS);
+        const { data, error } = await sb.functions.invoke(AI_FUNCTION, { body: { action: 'fonts' } });
+        if (error || !data?.fonts?.length) throw error || new Error(data?.error || 'no fonts');
+        fontListLive = true;
+        return (fontList = data.fonts.filter(f => FONT_NAME.test(f)));
+      } catch (e) {
+        console.warn('Google Fonts list failed', e);
+        fontListLoading = null;          // try again on the next search
+        return FALLBACK_FONTS;
+      }
     })();
     return fontListLoading;
   }
   async function searchFonts(q) {
     state.fontQuery = q;
-    await loadFontList();
+    const list = await loadFontList();
     const box = $('fontResults');
     if (!box || $('fontSearch')?.value !== q) return;
     const needle = q.trim().toLowerCase();
-    let found = fontList.filter(f => f.toLowerCase().includes(needle))
+    let found = list.filter(f => f.toLowerCase().includes(needle))
       .sort((a, b) => Number(!a.toLowerCase().startsWith(needle)) - Number(!b.toLowerCase().startsWith(needle))).slice(0, needle ? 12 : 8);
     const typed = q.trim();
     if (!fontListLive && typed.length > 2 && FONT_NAME.test(typed) && !found.length) {
@@ -4398,6 +4448,8 @@
     renderApp();
   }
 
+  const KIND_WORD = { theme: 'Theme', preset: 'Preset', font: 'Font' };
+
   /* ---------- codes ---------- */
   const codeFor = item => `JHGS-${item.kind.toUpperCase()}:` + b64url(JSON.stringify(payloadOf(item)));
   async function copyCode(item) {
@@ -4412,14 +4464,14 @@
   function parseCode(text) {
     try {
       const t = String(text).trim();
-      const m = /^JHGS-(THEME|PRESET):\s*/.exec(t);
+      const m = /^JHGS-(THEME|PRESET|FONT):\s*/.exec(t);
       return readPayload(JSON.parse(m ? unb64url(t.slice(m[0].length).replace(/\s+/g, '')) : t));
     } catch { return null; }
   }
   function openCodeText(text) {
     const item = parseCode(text);
     if (!item) return showMessage('That code does not work', 'It is not a JHGS theme or preset, or part of it is missing.', 'Copy the whole code, starting with JHGS, and paste it again.');
-    openItem(item, { title: `${item.kind === 'theme' ? 'Theme' : 'Preset'}: ${item.name}` });
+    openItem(item, { title: `${KIND_WORD[item.kind]}: ${item.name}` });
   }
   async function openCodeFile(input) {
     const file = input.files && input.files[0];
@@ -4429,6 +4481,11 @@
 
   /* ---------- previews ---------- */
   function previewHtml(item) {
+    if (item.kind === 'font') {
+      loadFont(item.font);
+      return `<div class="look-pv" style="font-family:'${esc(fontFamily(item.font))}';font-size:20px">${esc(fontLabel(item.font))}: The quick brown fox jumps over the lazy dog 0123</div>
+        ${SYS_FONT.test(item.font) ? '<p class="muted" style="font-size:12.5px">This is a system font. It only shows on devices that have it installed.</p>' : ''}`;
+    }
     if (item.kind === 'preset') {
       return `<dl class="pref-list">${Object.entries(item.prefs).map(([k, v]) => `<div><dt>${PREF_WORDS[k][0]}</dt><dd>${PREF_WORDS[k][1][v]}</dd></div>`).join('')}</dl>`;
     }
@@ -4918,12 +4975,15 @@
     bad_key: ['The AI is not set up properly', 'The server’s key for the AI service was refused.', 'Tell the site admin.'],
     bad_answer: ['That reply did not make sense', 'The AI answered in a way that could not be turned into a theme.', 'Try wording it differently.'],
     provider: ['The AI is not available', 'The AI service did not answer.', 'Try again in a minute.'],
-    not_allowed: ['Not allowed', 'The server would not accept your sign in.', 'Sign out and back in, then try again.']
+    not_allowed: ['Not allowed', 'The server would not accept your sign in.', 'Sign out and back in, then try again.'],
+    no_consent: ['ChatGPT is not switched on for you', 'It needs a parent or carer’s OK first, and is only for Year 9 and up.', 'Ask the site admin. The built-in helper works without it.'],
+    blocked: ['That cannot be sent', 'The message was flagged as not suitable.', 'Ask for a theme in different words.'],
+    not_configured: ['ChatGPT is not set up', 'The server has no API key yet.', 'Tell the site admin.']
   };
 
   async function askHelper(prompt) {
     const previous = [...chat].reverse().find(m => m.draft)?.draft || null;
-    if (AI_FUNCTION && !state.offline) {
+    if (aiMode === 'gpt' && !state.offline) {
       const messages = chat.filter(m => m.role === 'user' || m.draft).map(m =>
         ({ role: m.role, content: m.role === 'user' ? m.text : JSON.stringify({ reply: m.text, theme: m.draft }) }));
       const { data, error } = await sb.functions.invoke(AI_FUNCTION, { body: { messages } });
@@ -4932,16 +4992,25 @@
       if (error) console.warn('AI function failed', error);
       if (AI_ERRORS[code]) showMessage(...AI_ERRORS[code]);
       else if (error) showError('The online AI could not be reached, so the built-in helper answered', error);
-      if (code === 'rate_limit') return null;
+      if (code === 'rate_limit' || code === 'blocked') return null;
+      if (code === 'no_consent') { setAiMode('local'); }
     }
     return localTheme(prompt, previous);
   }
 
+  let aiMode = 'local';
+  function setAiMode(mode) {
+    aiMode = mode === 'gpt' && AI_FUNCTION ? 'gpt' : 'local';
+    $('modeLocal').classList.toggle('on', aiMode === 'local');
+    $('modeGpt').classList.toggle('on', aiMode === 'gpt');
+    $('aiNote').textContent = aiMode === 'gpt'
+      ? 'What you type is sent to OpenAI (ChatGPT). Do not include names or anything personal.'
+      : 'Runs on your device. Nothing you type is sent anywhere.';
+  }
+
   function openHelper() {
     $('aiModal').classList.add('open');
-    $('aiNote').textContent = AI_FUNCTION
-      ? 'Answers come from an online AI. Do not type personal details.'
-      : 'Runs on your device. Nothing you type is sent anywhere.';
+    setAiMode(aiMode);
     paintChat();
     $('aiInput').focus();
   }
