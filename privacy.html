@@ -380,6 +380,7 @@
   html.has-session #authGate { display: none; }
   html.has-session body:has(#appShell.hidden)::after { content: 'Loading'; display: block; padding: 40px; text-align: center; color: var(--muted); }
   .dialog-head .btn.sm { white-space: nowrap; }
+  .ai-modes { padding: 12px 22px 0; }
 
   a.nav-btn { text-decoration: none; }
   main a { color: inherit; text-underline-offset: 3px; }
@@ -421,6 +422,7 @@
     root.style.setProperty('--accent', accent);
     root.style.setProperty('--accent-ink', lum(accent) > 0.3 ? '#161B22' : '#FFFFFF');
     [['--font-ui', s.font, 'system-ui, sans-serif'], ['--font-head', s.headFont, 'Georgia, serif']].forEach(([prop, name, fallback]) => {
+      if (/^sys:[A-Za-z0-9][A-Za-z0-9 ._-]{0,59}$/.test(name || '')) return root.style.setProperty(prop, `'${name.slice(4)}', ${fallback}`);
       const file = FILE.exec(name || '');
       if (file) {
         const family = file[1].replace(/-/g, ' ') + ' ' + file[2];
@@ -517,7 +519,7 @@
 <li>clubs you suggest, your votes, and any reports you send</li>
 <li>Classroom codes, room changes and cancellations you tell us about</li>
 <li>the people you have starred</li>
-<li>your theme, fonts and layout settings, and any themes or presets you save by name</li>
+<li>your theme, fonts and layout settings, and any themes, presets or fonts you save by name</li>
 <li>themes and presets you send or receive, who they were between, and whether they were seen, tried or saved</li>
 <li>background pictures and font files you upload</li>
 <li>which clubs you have put in Google Calendar (just the club, nothing from your calendar)</li>
@@ -546,7 +548,9 @@
 <section class="policy-sec" id="pictures"><h2>Pictures and themes</h2>
 <p>Background pictures are shrunk and saved again before they are uploaded, which removes hidden details such as where a photo was taken. Each picture has a web address that is hard to guess, but anyone who has that address can open it. Please do not upload photos of people or anything private. You can delete your pictures in Settings.</p>
 <p>Font files you upload also have a web address that anyone holding it can open, and the address is included when you send or share a theme that uses the font. Only upload fonts you are allowed to share. You can delete your own fonts in Settings.</p>
-<p>The theme helper (the sparkle button) runs on your own device. What you type into it is not sent anywhere or saved.</p>
+<p>If you press "Show my fonts", your browser asks first and then lists the fonts on your device. The list stays on your device. Only the name of a font you choose is saved.</p>
+<p>The theme helper (the sparkle button) normally runs on your own device, and what you type into it is not sent anywhere.</p>
+<p>If you press <strong>ChatGPT</strong> in the helper, what you type in that chat is sent through our server to OpenAI, which writes the theme. We do not send your name or email to OpenAI and we do not save the chat. OpenAI may keep messages for a limited time to check for misuse. We keep a record of who has been switched on and how often it was used in the last day.</p>
 </section>
 <section class="policy-sec" id="services"><h2>Services we rely on</h2>
 <p>These companies are involved in running the site. When your browser loads something from them they can see your IP address and basic details about your device.</p>
@@ -554,6 +558,7 @@
 <li><strong>Supabase</strong> handles sign-in and stores the database and pictures.</li>
 <li><strong>Google</strong> provides sign-in, Calendar, Classroom links, fonts and some of the logos.</li>
 <li><strong>GitHub Pages</strong> hosts the website files.</li>
+<li><strong>OpenAI</strong> writes themes if you choose ChatGPT in the theme helper.</li>
 <li><strong>jsDelivr</strong> delivers one code library the site needs.</li>
 <li><strong>Wikimedia</strong> hosts some of the images.</li>
 <li><strong>ClouDNS</strong> hosts the domain name.</li>
