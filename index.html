@@ -441,6 +441,7 @@
   /* ---------- sign in screen ---------- */
   .gate-card { position: relative; }
   .gate-ver { position: absolute; top: 16px; right: 18px; font-size: 12px; color: var(--muted); }
+  .banner.stack { flex-direction: column; align-items: flex-start; gap: 4px; }
   .gate-about { margin-top: 18px; font-size: 13.5px; line-height: 1.6; }
   .gate .gbtn { margin-top: 22px; }
   .gate .guest-btn { margin-top: 8px; padding: 10px 16px; }
@@ -2069,6 +2070,7 @@
 
   /* ---------- profiles ---------- */
   async function loadAllProfiles() {
+    if (state.offline || !navigator.onLine) return;
     const { data, error } = await sb.from('profiles').select('id, full_name, avatar_url, year_group, role').order('full_name');
     if (error) { console.warn('profiles read failed:', error); showError('Could not load profiles', error); }
     state.allProfiles = error ? (state.allProfiles || []) : (data || []);
@@ -2078,6 +2080,10 @@
   }
 
   function renderProfiles(main) {
+    if (!state.allProfiles && (state.offline || !navigator.onLine)) {
+      main.innerHTML = '<div class="page-head"><div><h1>Profiles</h1><p>You are offline. Connect to the internet to see profiles.</p></div></div>';
+      return;
+    }
     if (!state.allProfiles) {
       main.innerHTML = '<div class="page-head"><div><h1>Profiles</h1><p>Loading</p></div></div>';
       return;
@@ -2279,8 +2285,11 @@
   function renderStrip() {
     const brk = getActiveBreak();
     const banner = document.getElementById('breakBanner');
-    banner.innerHTML = (state.offline ? '<div class="banner"><span><strong>Offline.</strong> Showing the clubs saved on this device.</span></div>' : '')
-      + (brk ? `<div class="banner"><span><strong>${esc(brk.name)}.</strong> Clubs are back <strong>${esc(brk.resumes)}</strong>.</span></div>` : '');
+    const lines = [
+      state.offline ? '<span><strong>Offline.</strong> Showing the clubs saved on this device.</span>' : '',
+      brk ? `<span><strong>${esc(brk.name)}.</strong> Clubs are back <strong>${esc(brk.resumes)}</strong>.</span>` : ''
+    ].join('');
+    banner.innerHTML = lines ? `<div class="banner stack">${lines}</div>` : '';
 
     const box = document.getElementById('noticesContainer');
     box.innerHTML = state.notices.map(n => {
@@ -2529,6 +2538,8 @@
       </div>${shown ? '' : '<p class="field-hint">This gradient is hidden because text would be hard to read on it with this theme. Pick new colours.</p>'}` : ''}
       ${settings.bg.path ? `<div class="pickers"><label class="picker">Fade the picture <input type="range" min="40" max="95" step="5" value="${settings.bg.dim}" oninput="setDim(this.value)"></label></div>` : ''}
       ${thumbs ? `<div class="thumbs">${thumbs}</div>` : ''}
+      <div class="pickers"><input id="bgLink" class="input" type="url" style="max-width:300px" placeholder="Or paste a picture link" aria-label="Picture link">
+        <button class="btn sm" onclick="uploadFromLink('bgLink', uploadBackground)">Add link</button></div>
       <span class="field-hint">Pictures are stored online so they follow you. Anyone who has a picture’s link can open it, so do not upload photos of people.</span>`;
   }
 
@@ -2549,6 +2560,8 @@
     [...(state.myFonts || []), ...theirs].forEach(loadFont);
     return `<div class="seg row-gap"><label class="opt" for="fontFile">Import a font</label>
         <input id="fontFile" type="file" accept=".woff2,.woff,.ttf,.otf" class="hidden" onchange="uploadFont(this)"></div>
+      <div class="pickers row-gap"><input id="fontLink" class="input" type="url" style="max-width:300px" placeholder="Or paste a font file link" aria-label="Font link">
+        <button class="btn sm" onclick="uploadFromLink('fontLink', uploadFont)">Add link</button></div>
       <span class="field-hint">Up to 2 MB. Anyone with the font’s link can download it, so only upload fonts you are allowed to share.</span>
       <div class="row-gap">${rows.join('')}</div>`;
   }
@@ -4246,6 +4259,31 @@
     if (error) return showError('Could not delete the picture', error);
     if (settings.bg.path === path) { settings.bg.path = ''; commitSettings(); }
     await loadBackgrounds();
+  }
+
+  // The file is copied into our storage, so shared themes never point at someone else's website
+  async function uploadFromLink(inputId, upload) {
+    const box = $(inputId), text = box.value.trim();
+    if (!text) return showToast('Paste a link first');
+    if (state.offline) return showToast('You are offline');
+    let url;
+    try { url = new URL(text); } catch {}
+    if (!url || url.protocol !== 'https:') return showMessage('Check the link', 'That is not a secure web link.', 'It needs to start with https://');
+    showToast('Getting the file');
+    let blob;
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(20000), referrerPolicy: 'no-referrer', credentials: 'omit' });
+      if (!res.ok) throw new Error(res.status);
+      blob = await res.blob();
+    } catch (e) {
+      console.warn(e);
+      return showMessage('Could not get that file', 'The link is wrong, or that website does not let other sites copy its files.', 'Download the file, then upload it instead.');
+    }
+    if (/^text\/html/.test(blob.type)) return showMessage('That is a web page', 'The link opens a page, not the file itself.', 'Use the address of the picture or font file.');
+    let name = url.pathname.split('/').pop() || 'file';
+    try { name = decodeURIComponent(name); } catch {}
+    box.value = '';
+    await upload({ files: [new File([blob], name, { type: blob.type })], value: '' });
   }
 
   /* ---------- uploaded fonts ---------- */
