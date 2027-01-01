@@ -439,6 +439,8 @@
   @media (max-width: 900px) { .guest-banner { left: 10px; right: 10px; flex-wrap: wrap; } .guest-banner .gb-text { flex-basis: 100%; } .guest-banner .btn { flex: 1; } .guest-banner ul { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px; font-size: 12.5px; } }
 
   /* ---------- sign in screen ---------- */
+  .gate-card { position: relative; }
+  .gate-ver { position: absolute; top: 16px; right: 18px; font-size: 12px; color: var(--muted); }
   .gate-about { margin-top: 18px; font-size: 13.5px; line-height: 1.6; }
   .gate .gbtn { margin-top: 22px; }
   .gate .guest-btn { margin-top: 8px; padding: 10px 16px; }
@@ -463,6 +465,7 @@
 <!-- SIGN IN -->
 <div id="authGate" class="gate">
   <div class="gate-card">
+    <span class="gate-ver"></span>
     <div class="gate-logo">
       <img data-logo="bird" alt="JHGS" referrerpolicy="no-referrer" />
       <svg width="34" height="34" style="display:none"><use href="#jhgs-bird"/></svg>
