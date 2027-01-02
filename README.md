@@ -48,7 +48,7 @@ Describe a look, such as "dark ocean with a gold accent", then try it, save it o
 
 ![The theme helper](docs/theme-helper.png)
 
-The built-in helper runs on your device and sends nothing anywhere. An optional ChatGPT mode is switched on person by person, for Year 9 and above and staff, with a parent or carer's permission for under 18s.
+The built-in helper runs on your device and sends nothing anywhere. An optional ChatGPT mode is availible.
 
 ### Guest View 👀
 
