@@ -48,7 +48,7 @@ Describe a look, such as "dark ocean with a gold accent", then try it, save it o
 
 ![The theme helper](docs/theme-helper.png)
 
-The built-in helper runs on your device and sends nothing anywhere. An optional ChatGPT mode is availible.
+The built-in helper runs on your device and sends nothing anywhere. An optional ChatGPT mode is available.
 
 ### Guest View 👀
 
